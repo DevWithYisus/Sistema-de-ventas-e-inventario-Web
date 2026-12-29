@@ -6,6 +6,7 @@ Código, comentarios, mensajes y commits en **español**.
 ## Reglas de trabajo
 
 - No borrar volúmenes de Docker (`docker compose down -v`, `docker volume rm`, `docker system prune --volumes`) ni hacer `git push` sin preguntar.
+- No aplicar cambios en Railway (`railway up`, `railway config apply`) ni crear servicios sin preguntar. Quitar un recurso de `railway.ts` lo borra.
 - No subir claves: van en User Secrets (desarrollo) o `.env` (ignorado por git). No imprimirlas en la consola.
 - `01_modelo_catalogo_inventario.sql` es solo referencia de diseño: **no ejecutarlo**. Las tablas las crean las migraciones.
 
@@ -107,7 +108,7 @@ Un módulo nuevo debe agregar su esquema al arreglo de `02_seguridad_tenant.sql`
 Requisitos: SDK .NET 10, Node 20+, Docker Desktop y `dotnet tool install -g dotnet-ef --version 10.0.14`.
 
 1. `docker compose up -d`
-2. Crear roles y base. Ningún script lo hace; ejecutar como `postgres` (`docker exec -it ventas_db psql -U postgres`):
+2. Crear roles y base (en producción, `sql/00_roles.sql`). Ejecutar como `postgres` (`docker exec -it ventas_db psql -U postgres`):
    ```sql
    CREATE ROLE ventas_owner LOGIN PASSWORD 'owner_dev';
    CREATE ROLE ventas_app   LOGIN PASSWORD '<clave>' NOSUPERUSER NOBYPASSRLS;
@@ -122,6 +123,6 @@ Requisitos: SDK .NET 10, Node 20+, Docker Desktop y `dotnet tool install -g dotn
 6. Crear el negocio: `POST /api/plataforma/negocios` con la cabecera `X-Plataforma-Key` (ejemplo en `identidad.http`).
 
 `.env` solo lo usa la API en contenedor (`docker compose --profile api up --build`); su `VENTAS_APP_PASSWORD` debe ser la clave real de `ventas_app`.
-Producción: ver `DESPLIEGUE.md`.
+Producción: Railway, definido en `.railway/railway.ts` (sin claves). Ver `DESPLIEGUE.md`. Tras una migración, regenerar `sql/deploy/`.
 
 Negocio de prueba local: `mininos` · usuario `admin` · contraseña `Admin12345` (solo desarrollo).

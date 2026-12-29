@@ -3,7 +3,7 @@
 @host = http://localhost:5248
 
 # Pega aquí el valor que guardaste en User Secrets como Plataforma:Clave
-@plataformaClave = RfVT8nLh2dqEouvPUJ5iGwma
+@plataformaClave = PEGA_AQUI_TU_CLAVE_LOCAL_SIN_SUBIRLA
 
 ### 1. Crear el negocio demo-a con su administrador (solo la primera vez; repetirlo responde 409)
 # Respuesta 201 con el negocio y el resultado de inicializar su inventario.

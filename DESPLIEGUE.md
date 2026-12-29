@@ -1,4 +1,6 @@
-# Despliegue de la API (Minino's Pet Shop)
+# Despliegue (Minino's Pet Shop)
+
+El sistema está publicado en **Railway** (sección 5). Las secciones 1 a 4 sirven para cualquier hosting.
 
 ## 1. Variables de entorno
 
@@ -25,6 +27,11 @@ La API usa siempre `ventas_app` (sin permisos para crear tablas, con Row Level S
 Las migraciones se aplican con `ventas_owner`.
 
 ## 2. Base de datos (primera vez y en cada versión nueva)
+
+La primera vez, como `postgres`, ejecuta `sql/00_roles.sql` (crea `ventas_owner`, `ventas_app` y `ventas_respaldo` con las claves
+de las variables de entorno) y crea la base: `CREATE DATABASE sistema_ventas OWNER ventas_owner;`
+
+Los scripts de `sql/deploy/` están en el repositorio. Vuelve a generarlos cuando agregues una migración.
 
 Genera scripts SQL idempotentes (se pueden ejecutar varias veces sin romper nada), desde la raíz del repo:
 
@@ -63,3 +70,99 @@ docker compose --profile api up --build
 - `GET /api/dashboard` con el token de un administrador → métricas.
 
 Scalar (`/scalar`) solo está disponible en Desarrollo.
+
+## 5. Railway
+
+| Servicio | Qué es | Dirección |
+|---|---|---|
+| `web` | Frontend (Caddy, `frontend/Dockerfile`) | https://web-production-ae155a43.up.railway.app |
+| `api` | API .NET (`Dockerfile`) | https://api-production-a0dd84e6.up.railway.app |
+| `postgres` | PostgreSQL 16 con disco `postgres-datos` | Solo red privada, sin acceso desde internet |
+| `copias` | Copia diaria cifrada hacia Cloudflare R2 (`deploy/copias/`) | Sin dirección, corre a las 3:00 a. m. (Colombia) |
+
+Toda la configuración (servicios, disco, variables, horario) está en `.railway/railway.ts`. No contiene claves:
+Railway las genera y se ven en su panel. `Jwt__Key` está sellada, nadie puede leerla.
+
+> `railway.json` no se usa: Railway deja de leerlo el 2027-01-01.
+
+### Publicar una versión nueva
+
+```powershell
+railway login                                                     # solo la primera vez
+railway link                                                      # proyecto mininos-pet-shop, entorno production
+railway up --service api --detach
+railway up frontend --path-as-root --service web --detach
+railway up deploy/copias --path-as-root --service copias --detach # solo si cambió deploy/copias
+```
+
+Si hay migraciones, **aplícalas antes** de subir la API (abajo). Subir código no aplica migraciones ni depende de GitHub.
+
+### Cambiar la configuración
+
+```powershell
+npm --prefix .railway ci
+railway config plan      # revisa: "0 to destroy"
+railway config apply
+```
+
+Quitar un recurso de `railway.ts` lo **borra** al aplicar, incluida la base de datos.
+Si cambian los dominios de `api` o `web`, vuelve a subir `web`: la dirección de la API queda dentro de su JavaScript.
+
+### Ejecutar SQL (Git Bash)
+
+La base no está abierta a internet: se entra por SSH con una llave registrada (`railway ssh keys add`).
+
+```bash
+rq(){ railway ssh --service postgres -i ~/.ssh/railway_mininos -- psql -v ON_ERROR_STOP=1 -U "$1" -d "$2"; }
+rq ventas_owner sistema_ventas < sql/deploy/4_ventas.sql         # migraciones: siempre como ventas_owner
+rq ventas_owner sistema_ventas < sql/02_seguridad_tenant.sql     # siempre después de crear tablas
+```
+
+Railway no publica la huella de `ssh.railway.com`. La que se aceptó aquí es
+`SHA256:+S1xg92FrnHz6pY3bpkmh1OGtWQGNANXilPzlxA7B1g` (ED25519), la misma que reportan otros usuarios en su foro.
+
+### Crear un negocio
+
+Ejecútalo en tu propia ventana de PowerShell. Pide la clave de plataforma y la contraseña ocultas; no quedan guardadas.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\crear-negocio.ps1 -Api https://api-production-a0dd84e6.up.railway.app
+```
+
+La clave de plataforma está en Railway: servicio `api` → **Variables** → `Plataforma__Clave`.
+
+### Copias de seguridad
+
+Cada día se hace un `pg_dump` completo con `ventas_respaldo` (solo lectura), se comprueba, se cifra con
+[age](https://age-encryption.org) y se sube al bucket `mininos-copias` de Cloudflare R2.
+Railway solo tiene la clave pública: puede cifrar, pero no leer las copias. **Sin la clave privada no se pueden restaurar**;
+guárdala en un gestor de contraseñas, fuera de este computador.
+
+Variables que se pegan a mano en el servicio `copias`: `AGE_PUBLICA`, `R2_ENDPOINT` (sin el nombre del bucket al final),
+`R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`.
+
+```powershell
+railway cron run --service copias --yes      # hacer una copia ahora
+railway cron list --service copias           # últimas ejecuciones
+railway logs --service copias                # debe terminar en "OK: sistema_ventas_..."
+```
+
+Revisa una vez al mes que haya un archivo reciente en el bucket.
+
+**Restaurar** (Git Bash, en una base nueva; nunca encima de la que está en uso). Descarga el archivo desde el panel de R2:
+
+```bash
+docker build -t mininos-copias deploy/copias
+MSYS_NO_PATHCONV=1 docker run -i --rm --entrypoint age -v "$(cygpath -w ~/mininos-clave-copias.txt):/clave:ro" mininos-copias -d -i /clave < copia.dump.age > copia.dump
+docker exec ventas_db createdb -U postgres -O ventas_owner restaurada
+docker exec -i ventas_db pg_restore -U postgres -d restaurada --exit-on-error < copia.dump
+```
+
+El servidor de destino necesita antes los roles de `sql/00_roles.sql`. Borra `copia.dump` al terminar: no está cifrado.
+
+Restauración probada el 2026-12-28 con una copia real descargada de R2: 34 tablas idénticas a producción, fila por fila.
+
+### Costo
+
+Hobby cuesta 5 USD al mes e incluye 5 USD de consumo. En reposo se estiman unos 3 USD.
+Configura un aviso en https://railway.com/workspace/usage. El límite máximo (*hard limit*) apaga todo el sistema al alcanzarse.
