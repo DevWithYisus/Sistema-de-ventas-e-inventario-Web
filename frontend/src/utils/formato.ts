@@ -24,6 +24,10 @@ export const formatearPesosCompacto = (valor: number) => pesosCompacto.format(va
 
 export const formatearNumero = (valor: number) => numero.format(valor);
 
+/** "Desc. 10 %", o "Desc. $ 2.000 c/u" si se dio en pesos (porcentaje en 0). */
+export const textoDescuento = (porcentajeDado: number, descuento: number, cantidad: number) =>
+  porcentajeDado > 0 ? `Desc. ${formatearNumero(porcentajeDado)} %` : `Desc. ${formatearPesos(descuento / cantidad)} c/u`;
+
 /** 12,5 % */
 export const formatearPorcentaje = (valor: number) => `${porcentaje.format(valor)} %`;
 

@@ -50,6 +50,7 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 - Vender exige una caja abierta.
 - `Vender`: valida en memoria → Inventario descuenta stock en su propia transacción → Ventas guarda en otra. Si esta última falla, el stock se devuelve (compensación).
 - El kardex es inmutable: `ventas_app` no puede hacer UPDATE ni DELETE.
+- Descuentos por línea: porcentaje (redondeado a pesos enteros) o pesos **por unidad**, no ambos. Exigen `ventas.descuento` (solo Administrador), igual que un precio menor al del catálogo. El cálculo está en `VentaDetalle.Crear` y se repite en `frontend/src/features/pos/carrito.ts`: deben coincidir o los pagos no cuadran.
 - Crédito y puntos requieren un cliente registrado, no el cliente general.
 - Los productos con lotes aún no se pueden vender.
 - Las compras de mercancía no son gastos: entran por inventario.
@@ -98,7 +99,7 @@ Un módulo nuevo debe agregar su esquema al arreglo de `02_seguridad_tenant.sql`
 
 1. `Permisos.cs` (constante y `Todos`) y, si aplica, `RolesSistema` en `Rol.cs`.
 2. `frontend/src/auth/permisos.ts`.
-3. Script `sql/0N_...sql` para los negocios que ya existen (como 03, 04 y 05). Los nuevos lo reciben solos.
+3. Script `sql/0N_...sql` para los negocios que ya existen (como 03 a 06). Los nuevos lo reciben solos.
 4. Cerrar sesión y volver a entrar: los permisos viajan en el token.
 
 ## Instalar en un computador nuevo
@@ -116,7 +117,7 @@ Requisitos: SDK .NET 10, Node 20+, Docker Desktop y `dotnet tool install -g dotn
    - `ConnectionStrings:Default`: `Host=localhost;Port=5432;Database=sistema_ventas;Username=ventas_app;Password=<clave>`
    - `Jwt:Issuer`: `mininos-api` · `Jwt:Audience`: `mininos-web` · `Jwt:Key`: 32+ caracteres aleatorios
    - `Plataforma:Clave`: 16+ caracteres aleatorios
-4. Aplicar las migraciones y `sql/02_seguridad_tenant.sql` (arriba). Los scripts 03, 04 y 05 solo hacen falta con negocios antiguos.
+4. Aplicar las migraciones y `sql/02_seguridad_tenant.sql` (arriba). Los scripts 03 a 06 solo hacen falta con negocios antiguos.
 5. `npm --prefix frontend ci`
 6. Crear el negocio: `POST /api/plataforma/negocios` con la cabecera `X-Plataforma-Key` (ejemplo en `identidad.http`).
 

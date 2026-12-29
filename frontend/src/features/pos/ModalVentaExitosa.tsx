@@ -1,4 +1,4 @@
-import { CircleCheck, Plus, Printer, Star, TriangleAlert } from "lucide-react";
+import { CircleCheck, Plus, Printer, Star, Tag, TriangleAlert } from "lucide-react";
 import type { VentaRegistrada } from "../../api/tipos";
 import { Alerta } from "../../ui/Alerta";
 import { Boton } from "../../ui/Boton";
@@ -44,6 +44,13 @@ export function ModalVentaExitosa({ venta, alCerrar, alImprimir, imprimiendo, er
               <p className="font-bold">Entrega de cambio</p>
               <p className="text-5xl font-extrabold tabular-nums">{formatearPesos(venta.cambio)}</p>
             </div>
+          )}
+
+          {venta.descuento > 0 && (
+            <p className="flex items-center gap-2 rounded-xl bg-bosque-50 px-4 py-3 text-sm font-semibold text-bosque-800 tabular-nums">
+              <Tag className="size-4" aria-hidden />
+              Descuento aplicado: {formatearPesos(venta.descuento)}
+            </p>
           )}
 
           {(venta.puntosGanados > 0 || venta.puntosRedimidos > 0) && (

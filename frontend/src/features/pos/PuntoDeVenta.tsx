@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Gift, Lock, Minus, PawPrint, Plus, ScanBarcode, Star, Trash2, UserRound, Users, Wallet } from "lucide-react";
+import { Gift, Lock, Minus, PawPrint, Plus, ScanBarcode, Star, Tag, Trash2, UserRound, Users, Wallet } from "lucide-react";
 import { mensajeDeError } from "../../api/cliente";
 import type { AlmacenDto, ClienteResumen, PagoVentaRequest, VentaRegistrada } from "../../api/tipos";
 import { useAuth } from "../../auth/AuthContext";
@@ -9,17 +9,27 @@ import { Alerta } from "../../ui/Alerta";
 import { Boton } from "../../ui/Boton";
 import { Modal } from "../../ui/Modal";
 import { Tarjeta } from "../../ui/Tarjeta";
-import { formatearNumero, formatearPesos } from "../../utils/formato";
+import { formatearNumero, formatearPesos, textoDescuento } from "../../utils/formato";
 import { useEstadoCaja } from "../caja/api";
 import { useAlmacenes, useConfiguracionVentas, useVender } from "./api";
 import { BuscadorProductos } from "./BuscadorProductos";
-import { carritoReducer, totalCarrito, totalLinea, unidadesCarrito, type LineaCarrito } from "./carrito";
+import {
+  carritoReducer,
+  descuentoCarrito,
+  descuentoLinea,
+  subtotalLinea,
+  totalCarrito,
+  totalLinea,
+  unidadesCarrito,
+  type LineaCarrito,
+} from "./carrito";
 import { ModalCliente } from "./ModalCliente";
 import { ModalCobro } from "./ModalCobro";
+import { ModalDescuento } from "./ModalDescuento";
 import { ModalVentaExitosa } from "./ModalVentaExitosa";
 import { useImpresionTirilla } from "./Tirilla";
 
-type Ventana = "cliente" | "obsequio" | "cobro" | null;
+type Ventana = "cliente" | "obsequio" | "cobro" | "descuento" | null;
 
 export function PuntoDeVenta() {
   const { tienePermiso } = useAuth();
@@ -31,6 +41,7 @@ export function PuntoDeVenta() {
   const [lineas, despachar] = useReducer(carritoReducer, []);
   const [cliente, setCliente] = useState<ClienteResumen | null>(null);
   const [ventana, setVentana] = useState<Ventana>(null);
+  const [claveDescuento, setClaveDescuento] = useState<string | null>(null);
   const [resultado, setResultado] = useState<VentaRegistrada | null>(null);
 
   const vender = useVender();
@@ -38,6 +49,9 @@ export function PuntoDeVenta() {
   const buscador = useRef<HTMLInputElement>(null);
 
   const total = totalCarrito(lineas);
+  const descuento = descuentoCarrito(lineas);
+  const lineaDescuento = ventana === "descuento" ? lineas.find((l) => l.clave === claveDescuento) : undefined;
+  const puedeDescontar = tienePermiso(Permisos.VentasDescuento);
   const cajaAbierta = caja.data?.abierta === true;
   const vendibles = lineas.some((l) => !l.esObsequio);
   const puedeCobrar = cajaAbierta && vendibles && total > 0 && !!almacenId;
@@ -70,7 +84,13 @@ export function PuntoDeVenta() {
       {
         almacenId,
         clienteId: cliente?.id,
-        lineas: lineas.map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad, esObsequio: l.esObsequio || undefined })),
+        lineas: lineas.map((l) => ({
+          varianteId: l.varianteId,
+          cantidad: l.cantidad,
+          esObsequio: l.esObsequio || undefined,
+          descuentoPorcentaje: l.descuento?.tipo === "porcentaje" ? l.descuento.valor : undefined,
+          descuentoUnitario: l.descuento?.tipo === "pesos" ? l.descuento.valor : undefined,
+        })),
         pagos,
       },
       {
@@ -153,6 +173,14 @@ export function PuntoDeVenta() {
                     key={l.clave}
                     linea={l}
                     alCambiarCantidad={(cantidad) => despachar({ tipo: "cantidad", clave: l.clave, cantidad })}
+                    alDescontar={
+                      puedeDescontar && !l.esObsequio && l.precio > 0
+                        ? () => {
+                            setClaveDescuento(l.clave);
+                            setVentana("descuento");
+                          }
+                        : undefined
+                    }
                     alQuitar={() => despachar({ tipo: "quitar", clave: l.clave })}
                   />
                 ))}
@@ -183,6 +211,18 @@ export function PuntoDeVenta() {
                     {formatearNumero(lineas.filter((l) => l.esObsequio).reduce((s, l) => s + l.cantidad, 0))}
                   </dd>
                 </div>
+              )}
+              {descuento > 0 && (
+                <>
+                  <div className="flex justify-between text-stone-600">
+                    <dt>Subtotal</dt>
+                    <dd className="font-bold tabular-nums">{formatearPesos(total + descuento)}</dd>
+                  </div>
+                  <div className="flex justify-between text-bosque-700">
+                    <dt>Descuento</dt>
+                    <dd className="font-bold tabular-nums">− {formatearPesos(descuento)}</dd>
+                  </div>
+                </>
               )}
             </dl>
             <div className="mt-3 flex items-baseline justify-between border-t border-stone-100 pt-3">
@@ -250,10 +290,22 @@ export function PuntoDeVenta() {
         />
       </Modal>
 
+      {lineaDescuento && (
+        <ModalDescuento
+          linea={lineaDescuento}
+          alCerrar={cerrarVentana}
+          alAplicar={(nuevo) => {
+            despachar({ tipo: "descuento", clave: lineaDescuento.clave, descuento: nuevo });
+            cerrarVentana();
+          }}
+        />
+      )}
+
       <ModalCobro
         abierto={ventana === "cobro"}
         alCerrar={cerrarVentana}
         total={total}
+        descuento={descuento}
         cliente={cliente}
         configuracion={configuracion.data}
         enviando={vender.isPending}
@@ -333,12 +385,16 @@ function CarritoVacio() {
 function LineaDelCarrito({
   linea: l,
   alCambiarCantidad,
+  alDescontar,
   alQuitar,
 }: {
   linea: LineaCarrito;
   alCambiarCantidad: (cantidad: number) => void;
+  /** Sin definir si el usuario no puede dar descuentos o la línea es un obsequio. */
+  alDescontar?: () => void;
   alQuitar: () => void;
 }) {
+  const descuento = descuentoLinea(l);
   const sinStock = l.manejaInventario && l.disponible !== null && l.cantidad > l.disponible;
 
   return (
@@ -352,6 +408,12 @@ function LineaDelCarrito({
           {l.sku}
           {l.esObsequio ? " · obsequio" : ` · ${formatearPesos(l.precio)} c/u`}
         </p>
+        {l.descuento && descuento > 0 && (
+          <p className="mt-0.5 text-xs font-bold text-bosque-700 tabular-nums">
+            {textoDescuento(l.descuento.tipo === "porcentaje" ? l.descuento.valor : 0, descuento, l.cantidad)} · −{" "}
+            {formatearPesos(descuento)}
+          </p>
+        )}
         {sinStock && (
           <p className="mt-0.5 text-xs font-bold text-red-700">
             Solo hay {formatearNumero(Math.max(0, l.disponible ?? 0))} en inventario
@@ -391,8 +453,23 @@ function LineaDelCarrito({
       </div>
 
       <p className="ml-auto w-28 text-right text-lg font-extrabold text-stone-900 tabular-nums">
+        {descuento > 0 && (
+          <span className="block text-xs font-semibold text-stone-400 line-through">{formatearPesos(subtotalLinea(l))}</span>
+        )}
         {l.esObsequio ? <span className="text-sm font-bold text-ambar-700">Gratis</span> : formatearPesos(totalLinea(l))}
       </p>
+
+      {alDescontar && (
+        <button
+          type="button"
+          onClick={alDescontar}
+          title="Descuento"
+          className={`rounded-lg p-2 hover:bg-bosque-50 hover:text-bosque-700 ${descuento > 0 ? "text-bosque-700" : "text-stone-400"}`}
+          aria-label={`Descuento de ${l.nombre}`}
+        >
+          <Tag className="size-4" aria-hidden />
+        </button>
+      )}
 
       <button
         type="button"

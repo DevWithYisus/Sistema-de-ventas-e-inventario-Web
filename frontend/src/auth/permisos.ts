@@ -8,6 +8,7 @@ export const Permisos = {
   VentasLeer: "ventas.leer",
   VentasVender: "ventas.vender",
   VentasAnular: "ventas.anular",
+  VentasDescuento: "ventas.descuento",
   UsuariosAdministrar: "usuarios.administrar",
   ReportesVer: "reportes.ver",
   ClientesLeer: "clientes.leer",

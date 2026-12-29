@@ -14,4 +14,7 @@ public interface ICurrentUser
 
     /// <summary>Nombre para mostrar (cajero en la tirilla, quién abrió la caja). Null fuera de una petición.</summary>
     string? Nombre => null;
+
+    /// <summary>Para reglas que dependen del contenido de la petición (el resto lo exige cada endpoint).</summary>
+    bool TienePermiso(string permiso) => false;
 }

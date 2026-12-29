@@ -14,6 +14,7 @@ public static class Permisos
     public const string VentasLeer = "ventas.leer";
     public const string VentasVender = "ventas.vender";
     public const string VentasAnular = "ventas.anular";
+    public const string VentasDescuento = "ventas.descuento";          // rebajar el precio de un producto al vender
     public const string UsuariosAdministrar = "usuarios.administrar";
     public const string ReportesVer = "reportes.ver";
     public const string ClientesLeer = "clientes.leer";
@@ -32,7 +33,7 @@ public static class Permisos
     [
         CatalogoLeer, CatalogoEscribir,
         InventarioLeer, InventarioMover, InventarioAdministrar,
-        VentasLeer, VentasVender, VentasAnular,
+        VentasLeer, VentasVender, VentasAnular, VentasDescuento,
         UsuariosAdministrar,
         ReportesVer,
         ClientesLeer, ClientesEscribir, ClientesCredito,

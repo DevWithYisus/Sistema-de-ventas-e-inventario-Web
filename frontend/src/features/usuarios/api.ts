@@ -114,6 +114,7 @@ export const areasDePermisos: { area: string; permisos: [string, string][] }[] =
       [Permisos.VentasVender, "Vender en el punto de venta"],
       [Permisos.VentasLeer, "Ver el historial de ventas"],
       [Permisos.VentasAnular, "Anular ventas"],
+      [Permisos.VentasDescuento, "Dar descuentos al vender"],
     ],
   },
   {

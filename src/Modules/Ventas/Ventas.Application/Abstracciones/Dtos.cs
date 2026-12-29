@@ -8,8 +8,10 @@ namespace Ventas.Application;
 /// <param name="Cambio">Lo que hay que devolverle al cliente en efectivo.</param>
 public sealed record VentaRegistradaDto(
     Guid Id, string Numero, decimal Total, IReadOnlyList<AlertaDeStock> Alertas,
-    decimal Cambio = 0, int PuntosGanados = 0, int PuntosRedimidos = 0);
+    decimal Cambio = 0, int PuntosGanados = 0, int PuntosRedimidos = 0, decimal Descuento = 0);
 
+/// <param name="DescuentoPorcentaje">0 si el descuento se dio en pesos.</param>
+/// <param name="Descuento">Descuento total de la línea, en pesos.</param>
 public sealed record VentaLineaDto(
     Guid VarianteId, string Sku, string Descripcion, decimal Cantidad, decimal PrecioUnitario,
     decimal DescuentoPorcentaje, decimal ImpuestoPorcentaje, decimal Subtotal, decimal Descuento, decimal Impuesto, decimal Total,
@@ -32,7 +34,7 @@ public sealed record VentaDto(
 public sealed record VentaResumenDto(
     Guid Id, string Numero, EstadoVenta Estado, DateTimeOffset Fecha,
     string? ClienteNombre, decimal Total, int CantidadLineas,
-    string? VendedorNombre = null, IReadOnlyList<MetodoPago>? Metodos = null);
+    string? VendedorNombre = null, IReadOnlyList<MetodoPago>? Metodos = null, decimal Descuento = 0);
 
 /// <summary>Filtro del historial de ventas.</summary>
 /// <param name="Busqueda">Número de la venta o nombre del cliente.</param>

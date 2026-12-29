@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { mensajeDeError } from "../../api/cliente";
 import type { ConfiguracionVentas, VentaDetalle } from "../../api/tipos";
-import { formatearFechaHoraLarga, formatearNumero, formatearPesos } from "../../utils/formato";
+import { formatearFechaHoraLarga, formatearNumero, formatearPesos, textoDescuento } from "../../utils/formato";
 import { etiquetaMetodo } from "../../utils/metodosPago";
 import { EncabezadoNegocio, estiloPapel, Fila, PieNegocio, Separador, useAreaImpresion } from "../impresion/Comprobante";
 import { obtenerVenta } from "./api";
@@ -35,8 +35,14 @@ export function Tirilla({ venta, configuracion }: { venta: VentaDetalle; configu
           <div>{l.descripcion}</div>
           <Fila
             izquierda={`  ${formatearNumero(l.cantidad)} x ${formatearPesos(l.precioUnitario)}`}
-            derecha={formatearPesos(l.total)}
+            derecha={formatearPesos(l.descuento > 0 ? l.subtotal : l.total)}
           />
+          {l.descuento > 0 && (
+            <Fila
+              izquierda={`  ${textoDescuento(l.descuentoPorcentaje, l.descuento, l.cantidad)}`}
+              derecha={`- ${formatearPesos(l.descuento)}`}
+            />
+          )}
         </div>
       ))}
 

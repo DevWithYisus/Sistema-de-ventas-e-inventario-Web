@@ -30,6 +30,39 @@ public class VentaTests
     }
 
     [Fact]
+    public void El_descuento_en_pesos_se_aplica_a_cada_unidad()
+    {
+        var linea = NuevaVenta().AgregarLinea(Alimento, "ALI-1", "Alimento", 3, 10000, 0, 0, true, descuentoUnitario: 2000);
+
+        Assert.Equal(6000m, linea.Descuento);
+        Assert.Equal(24000m, linea.Total);
+        Assert.Equal(0m, linea.DescuentoPorcentaje);
+    }
+
+    [Theory]
+    [InlineData(12345, 10, 1235)]    // 1.234,5 sube
+    [InlineData(12344, 10, 1234)]
+    [InlineData(9990, 12.5, 1249)]   // 1.248,75
+    [InlineData(10.5, 100, 10.5)]    // nunca supera el subtotal
+    public void El_descuento_en_porcentaje_se_redondea_a_pesos_enteros(decimal precio, decimal porcentaje, decimal esperado)
+        => Assert.Equal(esperado, NuevaVenta().AgregarLinea(Alimento, "ALI-1", "Alimento", 1, precio, porcentaje, 0, true).Descuento);
+
+    [Fact]
+    public void Rechaza_descuentos_en_pesos_invalidos()
+    {
+        var mayor = Assert.Throws<DomainException>(() =>
+            NuevaVenta().AgregarLinea(Alimento, "ALI-1", "Alimento", 1, 1000, 0, 0, true, descuentoUnitario: 1001));
+        var negativo = Assert.Throws<DomainException>(() =>
+            NuevaVenta().AgregarLinea(Alimento, "ALI-1", "Alimento", 1, 1000, 0, 0, true, descuentoUnitario: -1));
+        var doble = Assert.Throws<DomainException>(() =>
+            NuevaVenta().AgregarLinea(Alimento, "ALI-1", "Alimento", 1, 1000, 10, 0, true, descuentoUnitario: 100));
+
+        Assert.Equal("venta.descuento_invalido", mayor.Code);
+        Assert.Equal("venta.descuento_invalido", negativo.Code);
+        Assert.Equal("venta.descuento_doble", doble.Code);
+    }
+
+    [Fact]
     public void Los_totales_de_la_venta_suman_todas_las_lineas()
     {
         var venta = NuevaVenta();

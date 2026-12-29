@@ -22,6 +22,8 @@ export interface VentaResumen {
   cantidadLineas: number;
   vendedorNombre?: string | null;
   metodos?: MetodoPago[] | null;
+  /** Suma de los descuentos de la venta, en pesos. */
+  descuento: number;
 }
 
 /** GET /api/ventas (historial) */
@@ -159,6 +161,9 @@ export interface LineaVentaRequest {
   cantidad: number;
   precioUnitario?: number;
   esObsequio?: boolean;
+  /** Descuento de 0 a 100, o en pesos por unidad: solo uno de los dos. */
+  descuentoPorcentaje?: number;
+  descuentoUnitario?: number;
 }
 
 export interface PagoVentaRequest {
@@ -184,6 +189,7 @@ export interface VentaRegistrada {
   cambio: number;
   puntosGanados: number;
   puntosRedimidos: number;
+  descuento: number;
 }
 
 export interface VentaLinea {
@@ -192,6 +198,7 @@ export interface VentaLinea {
   descripcion: string;
   cantidad: number;
   precioUnitario: number;
+  /** 0 si el descuento se dio en pesos. */
   descuentoPorcentaje: number;
   impuestoPorcentaje: number;
   subtotal: number;

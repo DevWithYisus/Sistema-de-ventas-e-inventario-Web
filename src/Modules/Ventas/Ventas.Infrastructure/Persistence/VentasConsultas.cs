@@ -95,7 +95,8 @@ internal sealed class VentasConsultas(VentasDbContext db) : IVentasConsultas
             .Select(v => new VentaResumenDto(
                 v.Id, v.Numero ?? "", v.Estado, v.Fecha, v.ClienteNombre, v.Total, v.Detalles.Count(),
                 v.VendedorNombre,
-                v.Pagos.Select(p => p.Metodo).Distinct().ToList()))
+                v.Pagos.Select(p => p.Metodo).Distinct().ToList(),
+                v.DescuentoTotal))
             .ToListAsync(ct);
 
         return new PaginaDto<VentaResumenDto>(items, pagina, tamanoPagina, total);

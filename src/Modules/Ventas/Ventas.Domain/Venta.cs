@@ -76,15 +76,17 @@ public sealed class Venta : AuditedEntity
         };
     }
 
+    /// <param name="descuentoPorcentaje">Descuento de 0 a 100. Excluyente con <paramref name="descuentoUnitario"/>.</param>
+    /// <param name="descuentoUnitario">Descuento en pesos por cada unidad.</param>
     public VentaDetalle AgregarLinea(
         Guid varianteId, string sku, string descripcion, decimal cantidad, decimal precioUnitario,
-        decimal descuentoPorcentaje, decimal impuestoPorcentaje, bool afectaInventario)
+        decimal descuentoPorcentaje, decimal impuestoPorcentaje, bool afectaInventario, decimal descuentoUnitario = 0)
     {
         ExigirEstado(EstadoVenta.Borrador, "venta.no_editable", "La venta ya fue completada y no se puede modificar.");
 
         var detalle = VentaDetalle.Crear(
             Id, varianteId, sku, descripcion, cantidad, precioUnitario,
-            descuentoPorcentaje, impuestoPorcentaje, afectaInventario);
+            descuentoPorcentaje, impuestoPorcentaje, afectaInventario, descuentoUnitario: descuentoUnitario);
 
         _detalles.Add(detalle);
         Recalcular();

@@ -4,6 +4,7 @@ using Core.Application.Messaging;
 using Core.Application.Results;
 using Core.Application.Validation;
 using Core.Domain;
+using Core.Domain.Seguridad;
 using FluentValidation;
 using Inventario.Contracts;
 using Microsoft.Extensions.Logging;
@@ -15,15 +16,17 @@ using Ventas.Domain;
 namespace Ventas.Application.Registro;
 
 /// <param name="PrecioUnitario">Si es null se usa el precio base del catálogo.</param>
-/// <param name="DescuentoPorcentaje">0 a 100.</param>
+/// <param name="DescuentoPorcentaje">0 a 100. Requiere el permiso ventas.descuento.</param>
 /// <param name="EsObsequio">Producto regalado (de una categoría de obsequios): no se cobra.</param>
+/// <param name="DescuentoUnitario">Pesos que se rebajan a cada unidad, en vez del porcentaje. Requiere el permiso ventas.descuento.</param>
 public sealed record LineaVenta(
     Guid VarianteId,
     decimal Cantidad,
     decimal? PrecioUnitario = null,
     decimal DescuentoPorcentaje = 0,
     decimal ImpuestoPorcentaje = 0,
-    bool EsObsequio = false);
+    bool EsObsequio = false,
+    decimal DescuentoUnitario = 0);
 
 /// <param name="Recibido">Solo efectivo: lo que entregó el cliente, para calcular el cambio.</param>
 public sealed record PagoVenta(MetodoPago Metodo, decimal Monto, string? Referencia = null, decimal? Recibido = null);
@@ -58,6 +61,7 @@ public sealed class VenderValidator : AbstractValidator<VenderCommand>
             linea.RuleFor(l => l.Cantidad).GreaterThan(0);
             linea.RuleFor(l => l.PrecioUnitario).GreaterThanOrEqualTo(0).When(l => l.PrecioUnitario.HasValue);
             linea.RuleFor(l => l.DescuentoPorcentaje).InclusiveBetween(0m, 100m);
+            linea.RuleFor(l => l.DescuentoUnitario).GreaterThanOrEqualTo(0);
             linea.RuleFor(l => l.ImpuestoPorcentaje).InclusiveBetween(0m, 100m);
         });
 
@@ -164,9 +168,15 @@ internal sealed class VenderHandler(
                     return Error.Validation("venta.sin_precio",
                         $"Línea {n}: '{info.Sku}' no tiene precio. Defínelo en el catálogo o indícalo en la línea.");
 
+                // Un precio menor al del catálogo también es un descuento: sin esto se saltaría el permiso
+                var rebaja = linea.DescuentoPorcentaje > 0 || linea.DescuentoUnitario > 0 || precio < info.PrecioBase;
+                if (rebaja && !usuario.TienePermiso(Permisos.VentasDescuento))
+                    return new Error("venta.descuento_no_permitido", "No tienes permiso para aplicar descuentos.", ErrorType.Forbidden);
+
                 venta.AgregarLinea(
                     info.VarianteId, info.Sku, info.Nombre, linea.Cantidad, precio,
-                    linea.DescuentoPorcentaje, linea.ImpuestoPorcentaje, afectaInventario: info.ManejaInventario);
+                    linea.DescuentoPorcentaje, linea.ImpuestoPorcentaje, afectaInventario: info.ManejaInventario,
+                    descuentoUnitario: linea.DescuentoUnitario);
             }
 
             foreach (var pago in command.Pagos)
@@ -288,7 +298,8 @@ internal sealed class VenderHandler(
             venta.Id, venta.Numero!, venta.Total, alertas,
             Cambio: venta.Pagos.Sum(p => p.Cambio),
             PuntosGanados: venta.PuntosGanados,
-            PuntosRedimidos: venta.PuntosRedimidos);
+            PuntosRedimidos: venta.PuntosRedimidos,
+            Descuento: venta.DescuentoTotal);
     }
 
     /// <summary>

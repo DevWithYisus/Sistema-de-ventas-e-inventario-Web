@@ -1,5 +1,11 @@
 import type { ProductoVenta } from "../../api/tipos";
 
+/** Descuento de una línea: porcentaje (0 a 100) o pesos por cada unidad. */
+export interface DescuentoLinea {
+  tipo: "porcentaje" | "pesos";
+  valor: number;
+}
+
 export interface LineaCarrito {
   /** Un mismo producto puede estar dos veces: vendido y como obsequio. */
   clave: string;
@@ -11,11 +17,13 @@ export interface LineaCarrito {
   esObsequio: boolean;
   manejaInventario: boolean;
   disponible: number | null;
+  descuento: DescuentoLinea | null;
 }
 
 export type AccionCarrito =
   | { tipo: "agregar"; producto: ProductoVenta; cantidad: number; esObsequio: boolean }
   | { tipo: "cantidad"; clave: string; cantidad: number }
+  | { tipo: "descuento"; clave: string; descuento: DescuentoLinea | null }
   | { tipo: "quitar"; clave: string }
   | { tipo: "vaciar" };
 
@@ -48,6 +56,7 @@ export function carritoReducer(lineas: LineaCarrito[], accion: AccionCarrito): L
           esObsequio,
           manejaInventario: producto.manejaInventario,
           disponible: producto.disponible,
+          descuento: null,
         },
         ...lineas,
       ];
@@ -57,6 +66,9 @@ export function carritoReducer(lineas: LineaCarrito[], accion: AccionCarrito): L
       return accion.cantidad <= 0
         ? lineas.filter((l) => l.clave !== accion.clave)
         : lineas.map((l) => (l.clave === accion.clave ? { ...l, cantidad: accion.cantidad } : l));
+
+    case "descuento":
+      return lineas.map((l) => (l.clave === accion.clave ? { ...l, descuento: accion.descuento } : l));
 
     case "quitar":
       return lineas.filter((l) => l.clave !== accion.clave);
@@ -68,7 +80,20 @@ export function carritoReducer(lineas: LineaCarrito[], accion: AccionCarrito): L
 
 const redondear = (valor: number) => Math.round(valor * 100) / 100;
 
-export const totalLinea = (l: LineaCarrito) => (l.esObsequio ? 0 : redondear(l.precio * l.cantidad));
+export const subtotalLinea = (l: LineaCarrito) => (l.esObsequio ? 0 : redondear(l.precio * l.cantidad));
+
+/** Mismo cálculo que VentaDetalle.Crear en el backend: si no coincide, la venta se rechaza porque los pagos no cuadran. */
+export function descuentoLinea(l: LineaCarrito): number {
+  if (l.esObsequio || !l.descuento) return 0;
+  if (l.descuento.tipo === "pesos") return redondear(l.descuento.valor * l.cantidad);
+  const subtotal = subtotalLinea(l);
+  // Con enteros, para que un medio exacto (1.234,5) no se corra por la coma flotante
+  return Math.min(subtotal, Math.round((Math.round(subtotal * 100) * Math.round(l.descuento.valor * 100)) / 1_000_000));
+}
+
+export const totalLinea = (l: LineaCarrito) => redondear(subtotalLinea(l) - descuentoLinea(l));
+
+export const descuentoCarrito = (lineas: LineaCarrito[]) => redondear(lineas.reduce((suma, l) => suma + descuentoLinea(l), 0));
 
 export const totalCarrito = (lineas: LineaCarrito[]) => redondear(lineas.reduce((suma, l) => suma + totalLinea(l), 0));
 

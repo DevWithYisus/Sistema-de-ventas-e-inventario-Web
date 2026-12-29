@@ -293,6 +293,9 @@ function FilaVenta({ venta: v, mostrarDia, alAbrir }: { venta: VentaResumen; mos
         </span>
         <span className={`w-28 text-right text-lg font-extrabold tabular-nums ${anulada ? "text-stone-400 line-through" : "text-stone-900"}`}>
           {formatearPesos(v.total)}
+          {v.descuento > 0 && (
+            <span className={`block text-xs font-bold ${anulada ? "" : "text-bosque-700"}`}>Desc. {formatearPesos(v.descuento)}</span>
+          )}
         </span>
       </button>
     </li>

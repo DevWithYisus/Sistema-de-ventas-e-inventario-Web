@@ -10,7 +10,7 @@ import { Boton } from "../../ui/Boton";
 import { AreaTexto, Etiqueta } from "../../ui/Campos";
 import { Esqueleto } from "../../ui/Esqueleto";
 import { Modal } from "../../ui/Modal";
-import { formatearFechaHoraLarga, formatearNumero, formatearPesos } from "../../utils/formato";
+import { formatearFechaHoraLarga, formatearNumero, formatearPesos, textoDescuento } from "../../utils/formato";
 import { etiquetaMetodo, iconoMetodo } from "../../utils/metodosPago";
 import { useAnularVenta, useVenta } from "./api";
 
@@ -153,8 +153,12 @@ function Detalle({ venta: v }: { venta: VentaDetalle }) {
               </p>
               <p className="text-xs text-stone-500 tabular-nums">
                 {formatearNumero(l.cantidad)} × {formatearPesos(l.precioUnitario)}
-                {l.descuento > 0 ? ` · desc. ${formatearPesos(l.descuento)}` : ""}
               </p>
+              {l.descuento > 0 && (
+                <p className="text-xs font-bold text-bosque-700 tabular-nums">
+                  {textoDescuento(l.descuentoPorcentaje, l.descuento, l.cantidad)} · − {formatearPesos(l.descuento)}
+                </p>
+              )}
             </div>
             <span className="font-bold text-stone-900 tabular-nums">{l.esObsequio ? formatearPesos(0) : formatearPesos(l.total)}</span>
           </li>

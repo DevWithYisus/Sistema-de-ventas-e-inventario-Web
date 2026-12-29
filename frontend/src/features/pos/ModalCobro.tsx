@@ -13,6 +13,8 @@ interface Props {
   abierto: boolean;
   alCerrar: () => void;
   total: number;
+  /** Descuento ya restado del total (solo informativo). */
+  descuento: number;
   cliente: ClienteResumen | null;
   configuracion: ConfiguracionVentas | undefined;
   enviando: boolean;
@@ -27,7 +29,7 @@ const redondear = (v: number) => Math.round(v * 100) / 100;
  * Cobro con uno o varios medios de pago. El caso más común (todo en efectivo) es:
  * escribir lo que entregó el cliente → Enter. El cambio se ve en grande.
  */
-export function ModalCobro({ abierto, alCerrar, total, cliente, configuracion, enviando, error, alConfirmar }: Props) {
+export function ModalCobro({ abierto, alCerrar, total, descuento, cliente, configuracion, enviando, error, alConfirmar }: Props) {
   const [pagos, setPagos] = useState<PagoVentaRequest[]>([]);
   const [metodo, setMetodo] = useState<MetodoPago>("Efectivo");
   const [monto, setMonto] = useState<number | null>(null);
@@ -164,6 +166,12 @@ export function ModalCobro({ abierto, alCerrar, total, cliente, configuracion, e
             <span className="font-semibold text-bosque-100">Total</span>
             <span className="text-3xl font-extrabold tabular-nums">{formatearPesos(total)}</span>
           </div>
+          {descuento > 0 && (
+            <div className="mt-1 flex items-baseline justify-between gap-3 text-sm text-bosque-100 tabular-nums">
+              <span>Antes {formatearPesos(total + descuento)}</span>
+              <span className="font-bold">Descuento − {formatearPesos(descuento)}</span>
+            </div>
+          )}
           {pagos.length > 0 && (
             <div className="mt-1 flex items-baseline justify-between gap-3 text-ambar-300">
               <span className="font-semibold">Falta</span>
