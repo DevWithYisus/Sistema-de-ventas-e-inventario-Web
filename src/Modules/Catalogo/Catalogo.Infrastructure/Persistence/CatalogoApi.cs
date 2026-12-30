@@ -1,9 +1,11 @@
+using Catalogo.Application.Abstracciones;
 using Catalogo.Contracts;
+using Catalogo.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Catalogo.Infrastructure.Persistence;
 
-internal sealed class CatalogoApi(CatalogoDbContext db) : ICatalogoApi
+internal sealed class CatalogoApi(CatalogoDbContext db, IAlmacenImagenes imagenes) : ICatalogoApi
 {
     public async Task<IReadOnlyDictionary<Guid, InfoVariante>> ObtenerVariantesAsync(
         IReadOnlyCollection<Guid> varianteIds, CancellationToken cancellationToken)
@@ -128,6 +130,73 @@ internal sealed class CatalogoApi(CatalogoDbContext db) : ICatalogoApi
 
         return resultado;
     }
+
+    public async Task<PaginaDeProductosDeTienda> ListarProductosDeTiendaAsync(
+        string? busqueda, Guid? categoriaId, int pagina, int tamanoPagina, CancellationToken cancellationToken)
+    {
+        var consulta = PublicadosEnTienda();
+        if (categoriaId is { } categoria) consulta = consulta.Where(p => p.CategoriaId == categoria);
+
+        foreach (var palabra in (busqueda ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(6))
+        {
+            var patron = $"%{Escapar(TextoSinTildes.Quitar(palabra))}%";
+            consulta = consulta.Where(p =>
+                EF.Functions.ILike(CatalogoDbContext.Translate(p.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron) ||
+                db.Categorias.Any(c => c.Id == p.CategoriaId &&
+                    EF.Functions.ILike(CatalogoDbContext.Translate(c.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron)));
+        }
+
+        var total = await consulta.CountAsync(cancellationToken);
+        var productos = await ProyectarParaTienda(consulta.OrderBy(p => p.Nombre).ThenBy(p => p.Id)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina))
+            .ToListAsync(cancellationToken);
+
+        return new PaginaDeProductosDeTienda(productos.ConvertAll(ConUrlDeImagen), total);
+    }
+
+    public async Task<ProductoDeTienda?> ObtenerProductoDeTiendaAsync(Guid productoId, CancellationToken cancellationToken)
+    {
+        var producto = await ProyectarParaTienda(PublicadosEnTienda().Where(p => p.Id == productoId))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return producto is null ? null : ConUrlDeImagen(producto);
+    }
+
+    public async Task<IReadOnlyList<CategoriaDeTienda>> ListarCategoriasDeTiendaAsync(CancellationToken cancellationToken)
+    {
+        var publicados = PublicadosEnTienda();
+
+        return await db.Categorias
+            .AsNoTracking()
+            .Where(c => publicados.Any(p => p.CategoriaId == c.Id))
+            .OrderBy(c => c.Nombre)
+            .Select(c => new CategoriaDeTienda(c.Id, c.Nombre, publicados.Count(p => p.CategoriaId == c.Id)))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Única definición de qué ve el público. Un precio en cero suele ser un dato sin llenar.</summary>
+    private IQueryable<Producto> PublicadosEnTienda()
+        => db.Productos
+            .AsNoTracking()
+            .Where(p => p.Activo && p.VisibleEnTienda && !p.ManejaLotes
+                        && p.Variantes.Any(v => v.Activo && v.PrecioBase > 0));
+
+    /// <summary>ImagenUrl sale con el nombre del archivo: falta pasarla por ConUrlDeImagen.</summary>
+    private IQueryable<ProductoDeTienda> ProyectarParaTienda(IQueryable<Producto> productos)
+        => productos.Select(p => new ProductoDeTienda(
+            p.Id, p.Nombre, p.Descripcion, p.Imagen,
+            p.CategoriaId,
+            db.Categorias.Where(c => c.Id == p.CategoriaId).Select(c => c.Nombre).FirstOrDefault(),
+            p.ManejaInventario, p.PermiteStockNegativo == true,
+            p.Variantes
+                .Where(v => v.Activo && v.PrecioBase > 0)
+                .OrderByDescending(v => v.EsDefault).ThenBy(v => v.Nombre)
+                .Select(v => new VarianteDeTienda(v.Id, v.Nombre, v.PrecioBase))
+                .ToList()));
+
+    private ProductoDeTienda ConUrlDeImagen(ProductoDeTienda producto)
+        => producto with { ImagenUrl = imagenes.ObtenerUrl(producto.ImagenUrl) };
 
     /// <summary>Variantes activas de productos activos, listas para vender.</summary>
     private IQueryable<FilaVendible> Vendibles(bool soloObsequios)

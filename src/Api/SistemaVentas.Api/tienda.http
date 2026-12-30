@@ -1,0 +1,13 @@
+# Tienda en línea: público, sin iniciar sesión.
+# Requisito: el negocio está en "Tienda:Negocios" y tiene productos marcados "Visible en la tienda en línea".
+@host = http://localhost:5248
+@negocio = mininos
+
+### Productos publicados (busca sin importar tildes)
+GET {{host}}/api/tienda/{{negocio}}/productos?busqueda=gato&pagina=1
+
+### Categorías con productos publicados
+GET {{host}}/api/tienda/{{negocio}}/categorias
+
+### Negocio que no está habilitado -> 404 (tienda.no_encontrada)
+GET {{host}}/api/tienda/otro-negocio/productos

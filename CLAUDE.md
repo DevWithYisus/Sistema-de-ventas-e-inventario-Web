@@ -56,6 +56,7 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 - Los productos con lotes aún no se pueden vender.
 - Las compras de mercancía no son gastos: entran por inventario.
 - Tienda en línea: un producto solo se publica si se marca `VisibleEnTienda` (apagado al crear; con lotes no se permite).
+- `/api/tienda/{negocio}` es público (sin sesión): solo responden los negocios de `Tienda:Negocios`, nunca devuelve costos ni cantidades, y el negocio lo fija `NegocioDeTiendaFilter`.
 - Fotos: `Producto.Imagen` guarda el nombre del archivo, no la URL; se accede por `IAlmacenImagenes`. En desarrollo van a `App_Data/imagenes` (`Imagenes:Carpeta`); en producción aún no hay almacén y subir fotos responde `imagenes.no_configuradas`. Son públicas.
 
 ### Frontend

@@ -24,9 +24,14 @@ public sealed class CatalogoDbContext : TenantDbContext, ICatalogoUnitOfWork
     public DbSet<Variante> Variantes => Set<Variante>();
     public DbSet<Presentacion> Presentaciones => Set<Presentacion>();
 
+    /// <summary>Función translate() de PostgreSQL: cambia letra por letra. Solo sirve dentro de consultas.</summary>
+    public static string Translate(string texto, string desde, string hasta)
+        => throw new NotSupportedException("Solo se puede usar en consultas a la base de datos.");
+
     protected override void ConfigureModule(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogoDbContext).Assembly);
+        modelBuilder.HasDbFunction(typeof(CatalogoDbContext).GetMethod(nameof(Translate))!).HasName("translate").IsBuiltIn();
     }
 }

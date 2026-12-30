@@ -95,13 +95,18 @@ var autorizacion = builder.Services.AddAuthorizationBuilder()
 foreach (var permiso in Permisos.Todos)
     autorizacion.AddPolicy(permiso, politica => politica.RequireAuthenticatedUser().RequireClaim("permiso", permiso));
 
-// Limita los intentos de inicio de sesión por IP (10 por minuto)
+// Límites por IP: inicio de sesión (10 por minuto) y tienda pública
 builder.Services.AddRateLimiter(opciones =>
 {
     opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     opciones.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+
+    // Tienda pública: alto, porque varios clientes con datos móviles pueden compartir la misma IP
+    opciones.AddPolicy("tienda", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // ---------- CORS: qué sitios web (el frontend) pueden llamar a la API desde el navegador ----------
@@ -182,6 +187,7 @@ app.MapInventarioEndpoints();
 app.MapAlertasStockEndpoints();
 app.MapCatalogoVariantesEndpoints();
 app.MapVentasEndpoints();
+app.MapTiendaEndpoints();
 app.MapDashboardEndpoints();
 app.MapClientesEndpoints();
 app.MapCajaYGastosEndpoints();
