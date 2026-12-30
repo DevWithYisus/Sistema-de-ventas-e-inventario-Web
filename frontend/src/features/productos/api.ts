@@ -6,6 +6,7 @@ export interface FiltrosProductos {
   busqueda: string;
   categoriaId: string;
   inactivos: boolean;
+  sinFoto: boolean;
   pagina: number;
 }
 
@@ -15,7 +16,7 @@ export function buscarEnCatalogo(busqueda: string, tamano = 20, pagina = 1, extr
 }
 
 export function useProductos(f: FiltrosProductos) {
-  const extra = `${f.categoriaId ? `&categoriaId=${f.categoriaId}` : ""}&inactivos=${f.inactivos}`;
+  const extra = `${f.categoriaId ? `&categoriaId=${f.categoriaId}` : ""}&inactivos=${f.inactivos}&sinFoto=${f.sinFoto}`;
   return useQuery({
     queryKey: ["catalogo", "productos", f],
     queryFn: ({ signal }) => buscarEnCatalogo(f.busqueda, 25, f.pagina, extra, signal),
@@ -72,6 +73,7 @@ export interface NuevoProducto {
   costo: number;
   precio: number;
   stockMinimo: number;
+  visibleEnTienda: boolean;
 }
 
 export interface CambiosProducto {
@@ -83,6 +85,7 @@ export interface CambiosProducto {
   precio: number;
   stockMinimo: number;
   activo: boolean;
+  visibleEnTienda: boolean;
 }
 
 export function useCrearProducto() {
@@ -98,6 +101,17 @@ export function useActualizarProducto() {
   return useMutation({
     mutationFn: ({ id, cambios }: { id: string; cambios: CambiosProducto }) =>
       solicitar<string>(`/api/catalogo/productos/${id}`, { metodo: "PUT", cuerpo: cambios }),
+    onSuccess: refrescar,
+  });
+}
+
+/** Sube la foto (ya reducida) o la quita si es null. */
+export function useCambiarFoto() {
+  const refrescar = useRefrescarCatalogo();
+  return useMutation({
+    mutationFn: async ({ id, foto }: { id: string; foto: Blob | null }) => {
+      await solicitar<unknown>(`/api/catalogo/productos/${id}/imagen`, foto ? { metodo: "PUT", cuerpo: foto } : { metodo: "DELETE" });
+    },
     onSuccess: refrescar,
   });
 }

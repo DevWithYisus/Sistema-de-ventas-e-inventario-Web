@@ -13,7 +13,8 @@ public sealed record DefinirObsequiosRequest(bool EsParaObsequios);
 
 public sealed record ActualizarProductoRequest(
     string Nombre, string? Descripcion, Guid? CategoriaId, string? CodigoBarras,
-    decimal Costo, decimal Precio, decimal StockMinimo, bool Activo = true);
+    decimal Costo, decimal Precio, decimal StockMinimo, bool Activo = true,
+    bool? VisibleEnTienda = null);
 
 public static class CatalogoEndpoints
 {
@@ -73,17 +74,18 @@ public static class CatalogoEndpoints
                 (await handler.HandleAsync(new ObtenerProductoQuery(id), ct)).ToHttp())
             .RequireAuthorization(Permisos.CatalogoLeer);
 
-        // ?busqueda=gato&categoriaId=...&inactivos=false&pagina=1
+        // ?busqueda=gato&categoriaId=...&inactivos=false&sinFoto=false&pagina=1
         grupo.MapGet("/productos", async (
                 string? busqueda,
                 Guid? categoriaId,
                 bool? inactivos,
+                bool? sinFoto,
                 int? pagina,
                 int? tamanoPagina,
                 IQueryHandler<ListarProductosQuery, PaginaDto<ProductoResumenDto>> handler,
                 CancellationToken ct) =>
                 (await handler.HandleAsync(
-                    new ListarProductosQuery(busqueda, pagina ?? 1, tamanoPagina ?? 20, categoriaId, inactivos ?? false), ct)).ToHttp())
+                    new ListarProductosQuery(busqueda, pagina ?? 1, tamanoPagina ?? 20, categoriaId, inactivos ?? false, sinFoto ?? false), ct)).ToHttp())
             .RequireAuthorization(Permisos.CatalogoLeer);
 
         grupo.MapPut("/productos/{id:guid}", async (
@@ -92,7 +94,24 @@ public static class CatalogoEndpoints
                 ICommandHandler<ActualizarProductoCommand, Guid> handler,
                 CancellationToken ct) =>
                 (await handler.HandleAsync(new ActualizarProductoCommand(
-                    id, s.Nombre, s.Descripcion, s.CategoriaId, s.CodigoBarras, s.Costo, s.Precio, s.StockMinimo, s.Activo), ct)).ToHttp())
+                    id, s.Nombre, s.Descripcion, s.CategoriaId, s.CodigoBarras, s.Costo, s.Precio, s.StockMinimo, s.Activo, s.VisibleEnTienda), ct)).ToHttp())
+            .RequireAuthorization(Permisos.CatalogoEscribir);
+
+        // La foto va directamente en el cuerpo de la petición (JPG, PNG o WebP)
+        grupo.MapPut("/productos/{id:guid}/imagen", async (
+                Guid id,
+                HttpRequest peticion,
+                ICommandHandler<CambiarImagenProductoCommand, ImagenProductoDto> handler,
+                CancellationToken ct) =>
+                (await handler.HandleAsync(new CambiarImagenProductoCommand(id, peticion.Body), ct)).ToHttp())
+            .Accepts<IFormFile>("image/webp", "image/jpeg", "image/png")
+            .RequireAuthorization(Permisos.CatalogoEscribir);
+
+        grupo.MapDelete("/productos/{id:guid}/imagen", async (
+                Guid id,
+                ICommandHandler<QuitarImagenProductoCommand, Guid> handler,
+                CancellationToken ct) =>
+                (await handler.HandleAsync(new QuitarImagenProductoCommand(id), ct)).ToHttp())
             .RequireAuthorization(Permisos.CatalogoEscribir);
 
         return app;

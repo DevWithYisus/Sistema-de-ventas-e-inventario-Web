@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Catalogo.Infrastructure;
+using Catalogo.Infrastructure.Imagenes;
 using Core.Application.Abstractions;
 using Core.Domain.Seguridad;
 using Core.Infrastructure;
@@ -13,6 +14,7 @@ using Ventas.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
@@ -57,7 +59,11 @@ builder.Services.AddScoped<IEstablecedorDeNegocio>(sp => sp.GetRequiredService<C
 // ---------- Módulos ----------
 builder.Services.AddCoreInfrastructure();
 builder.Services.AddIdentidadModule(connectionString, jwt);
-builder.Services.AddCatalogoModule(connectionString);
+// Fotos de productos: carpeta local en desarrollo. Sin configurar, subir fotos responde con un error claro.
+var carpetaImagenes = builder.Configuration["Imagenes:Carpeta"] is { Length: > 0 } carpeta
+    ? Path.GetFullPath(carpeta, builder.Environment.ContentRootPath)
+    : null;
+builder.Services.AddCatalogoModule(connectionString, carpetaImagenes);
 builder.Services.AddInventarioModule(connectionString);
 builder.Services.AddVentasModule(connectionString);
 
@@ -142,6 +148,24 @@ if (!app.Environment.IsDevelopment())
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseCors();
+
+// Las fotos son públicas (las muestra la tienda): se sirven antes de exigir sesión
+if (carpetaImagenes is not null)
+{
+    Directory.CreateDirectory(carpetaImagenes);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(carpetaImagenes),
+        RequestPath = AlmacenImagenesLocal.RutaPublica,
+        OnPrepareResponse = c =>
+        {
+            // Cada foto nueva tiene otro nombre, así que el navegador puede guardarla para siempre
+            c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            c.Context.Response.Headers.XContentTypeOptions = "nosniff";
+        }
+    });
+}
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

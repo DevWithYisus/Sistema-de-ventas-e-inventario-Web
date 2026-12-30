@@ -1,6 +1,7 @@
 using Catalogo.Application.Abstracciones;
 using Catalogo.Application.Variantes;
 using Catalogo.Contracts;
+using Catalogo.Infrastructure.Imagenes;
 using Catalogo.Infrastructure.Persistence;
 using Core.Application;
 using Core.Infrastructure.Persistence;
@@ -12,7 +13,9 @@ namespace Catalogo.Infrastructure;
 public static class CatalogoModule
 {
     /// <summary>Registra el módulo Catálogo. Llamar después de AddCoreInfrastructure().</summary>
-    public static IServiceCollection AddCatalogoModule(this IServiceCollection services, string connectionString)
+    /// <param name="carpetaImagenes">Carpeta local de las fotos; null = subir fotos queda deshabilitado.</param>
+    public static IServiceCollection AddCatalogoModule(
+        this IServiceCollection services, string connectionString, string? carpetaImagenes = null)
     {
         services.AddDbContext<CatalogoDbContext>((sp, options) => options
             .UseNpgsql(connectionString, npgsql =>
@@ -23,6 +26,8 @@ public static class CatalogoModule
         services.AddScoped<ICatalogoRepositorio, CatalogoRepositorio>();
         services.AddScoped<ICatalogoConsultas, CatalogoConsultas>();
         services.AddScoped<IVariantesRepositorio, VariantesRepositorio>();
+
+        services.AddSingleton<IAlmacenImagenes>(new AlmacenImagenesLocal(carpetaImagenes));
 
         // Contrato público para los demás módulos
         services.AddScoped<ICatalogoApi, CatalogoApi>();

@@ -448,6 +448,9 @@ export interface ProductoResumen {
   manejaInventario: boolean;
   manejaLotes: boolean;
   descripcion: string | null;
+  visibleEnTienda: boolean;
+  /** Puede ser relativa a la API: mostrarla con urlDeImagen(). */
+  imagenUrl: string | null;
 }
 
 export interface Categoria {

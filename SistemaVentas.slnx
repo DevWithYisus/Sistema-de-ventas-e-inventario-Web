@@ -32,6 +32,7 @@
     <Project Path="src/Modules/Ventas/Ventas.Infrastructure/Ventas.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Catalogo.UnitTests/Catalogo.UnitTests.csproj" />
     <Project Path="tests/Inventario.UnitTests/Inventario.UnitTests.csproj" />
     <Project Path="tests/Ventas.UnitTests/Ventas.UnitTests.csproj" />
   </Folder>

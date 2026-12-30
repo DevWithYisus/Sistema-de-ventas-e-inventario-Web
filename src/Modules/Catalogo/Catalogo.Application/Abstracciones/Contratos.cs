@@ -33,7 +33,22 @@ public interface ICatalogoConsultas
 {
     Task<ProductoDetalleDto?> ObtenerProductoAsync(Guid id, CancellationToken ct);
     Task<PaginaDto<ProductoResumenDto>> ListarProductosAsync(
-        string? busqueda, Guid? categoriaId, bool incluirInactivos, int pagina, int tamanoPagina, CancellationToken ct);
+        string? busqueda, Guid? categoriaId, bool incluirInactivos, bool soloSinFoto, int pagina, int tamanoPagina, CancellationToken ct);
     Task<IReadOnlyList<UnidadMedidaDto>> ListarUnidadesAsync(CancellationToken ct);
     Task<IReadOnlyList<CategoriaDto>> ListarCategoriasAsync(CancellationToken ct);
+}
+
+/// <summary>Dónde se guardan las fotos de los productos. Las fotos son públicas.</summary>
+public interface IAlmacenImagenes
+{
+    /// <summary>false = este ambiente no tiene dónde guardar fotos.</summary>
+    bool Disponible { get; }
+
+    Task GuardarAsync(string archivo, byte[] contenido, CancellationToken ct);
+
+    /// <summary>No falla si el archivo ya no existe.</summary>
+    Task EliminarAsync(string archivo, CancellationToken ct);
+
+    /// <summary>Dirección pública de la foto; null si no hay foto.</summary>
+    string? ObtenerUrl(string? archivo);
 }

@@ -232,6 +232,11 @@ namespace Catalogo.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("eliminado_en");
 
+                    b.Property<string>("Imagen")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("imagen");
+
                     b.Property<Guid?>("ImpuestoId")
                         .HasColumnType("uuid")
                         .HasColumnName("impuesto_id");
@@ -287,6 +292,10 @@ namespace Catalogo.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UnidadBaseId")
                         .HasColumnType("uuid")
                         .HasColumnName("unidad_base_id");
+
+                    b.Property<bool>("VisibleEnTienda")
+                        .HasColumnType("boolean")
+                        .HasColumnName("visible_en_tienda");
 
                     b.HasKey("Id");
 

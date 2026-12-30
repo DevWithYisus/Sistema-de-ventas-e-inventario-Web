@@ -5,6 +5,7 @@
 **/.idea/
 **/*.user
 **/node_modules/
+**/App_Data/
 .git/
 .env
 tests/

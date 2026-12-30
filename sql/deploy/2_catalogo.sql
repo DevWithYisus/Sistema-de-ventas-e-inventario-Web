@@ -295,3 +295,28 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM catalogo.__ef_migrations_history WHERE "MigrationId" = '20261230222838_ProductoEnTienda') THEN
+    ALTER TABLE catalogo.productos ADD imagen character varying(200);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM catalogo.__ef_migrations_history WHERE "MigrationId" = '20261230222838_ProductoEnTienda') THEN
+    ALTER TABLE catalogo.productos ADD visible_en_tienda boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM catalogo.__ef_migrations_history WHERE "MigrationId" = '20261230222838_ProductoEnTienda') THEN
+    INSERT INTO catalogo.__ef_migrations_history ("MigrationId", "ProductVersion")
+    VALUES ('20261230222838_ProductoEnTienda', '10.0.14');
+    END IF;
+END $EF$;
+COMMIT;
+

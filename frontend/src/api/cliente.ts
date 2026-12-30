@@ -16,6 +16,7 @@ export class ApiError extends Error {
 
 interface Opciones {
   metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Un Blob (ej. una foto) se envía tal cual; lo demás, como JSON. */
   cuerpo?: unknown;
   senal?: AbortSignal;
   /** Para el login: no envía token ni dispara el cierre de sesión ante un 401. */
@@ -31,7 +32,8 @@ export function registrarManejadorNoAutorizado(manejador: (() => void) | null): 
 
 export async function solicitar<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   const encabezados: Record<string, string> = { Accept: "application/json" };
-  if (opciones.cuerpo !== undefined) encabezados["Content-Type"] = "application/json";
+  const archivo = opciones.cuerpo instanceof Blob ? opciones.cuerpo : null;
+  if (opciones.cuerpo !== undefined) encabezados["Content-Type"] = archivo ? archivo.type : "application/json";
 
   const sesion = opciones.anonimo ? null : leerSesion();
   if (sesion) encabezados.Authorization = `Bearer ${sesion.accessToken}`;
@@ -41,7 +43,7 @@ export async function solicitar<T>(ruta: string, opciones: Opciones = {}): Promi
     respuesta = await fetch(`${config.apiUrl}${ruta}`, {
       method: opciones.metodo ?? "GET",
       headers: encabezados,
-      body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      body: archivo ?? (opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo)),
       signal: opciones.senal,
     });
   } catch (error) {
@@ -55,6 +57,11 @@ export async function solicitar<T>(ruta: string, opciones: Opciones = {}): Promi
 
   const texto = await respuesta.text();
   return (texto ? JSON.parse(texto) : undefined) as T;
+}
+
+/** Dirección completa de una foto: la API la devuelve relativa en desarrollo y absoluta en producción. */
+export function urlDeImagen(url: string): string {
+  return url.startsWith("/") ? `${config.apiUrl}${url}` : url;
 }
 
 async function convertirEnError(respuesta: Response): Promise<ApiError> {

@@ -24,7 +24,8 @@ public sealed record CrearProductoCommand(
     bool ManejaLotes = false,
     bool ManejaVencimiento = false,
     bool ManejaSeriales = false,
-    decimal StockMinimo = 0) : ICommand<Guid>;
+    decimal StockMinimo = 0,
+    bool VisibleEnTienda = false) : ICommand<Guid>;
 
 public sealed class CrearProductoValidator : AbstractValidator<CrearProductoCommand>
 {
@@ -42,6 +43,9 @@ public sealed class CrearProductoValidator : AbstractValidator<CrearProductoComm
         RuleFor(x => x.ManejaLotes).Equal(true)
             .When(x => x.ManejaVencimiento)
             .WithMessage("El control de vencimiento requiere manejar lotes.");
+        RuleFor(x => x.VisibleEnTienda).Equal(false)
+            .When(x => x.ManejaLotes)
+            .WithMessage("Los productos con lotes aún no se pueden publicar en la tienda.");
     }
 }
 
@@ -79,6 +83,7 @@ internal sealed class CrearProductoHandler(
             command.Costo, command.Precio);
 
         producto.ConfigurarTrazabilidad(command.ManejaLotes, command.ManejaVencimiento, command.ManejaSeriales);
+        producto.DefinirVisibilidadEnTienda(command.VisibleEnTienda);
         if (command.StockMinimo > 0)
             producto.VariantePorDefecto.DefinirLimitesDeStock(command.StockMinimo, null);
 
@@ -107,7 +112,8 @@ internal sealed class ObtenerProductoHandler(ICatalogoConsultas consultas)
 
 // ---------- Listar ----------
 public sealed record ListarProductosQuery(
-    string? Busqueda, int Pagina = 1, int TamanoPagina = 20, Guid? CategoriaId = null, bool IncluirInactivos = false)
+    string? Busqueda, int Pagina = 1, int TamanoPagina = 20, Guid? CategoriaId = null, bool IncluirInactivos = false,
+    bool SoloSinFoto = false)
     : IQuery<PaginaDto<ProductoResumenDto>>;
 
 internal sealed class ListarProductosHandler(ICatalogoConsultas consultas)
@@ -119,11 +125,12 @@ internal sealed class ListarProductosHandler(ICatalogoConsultas consultas)
         var tamano = Math.Clamp(query.TamanoPagina, 1, 100);
 
         return await consultas.ListarProductosAsync(
-            query.Busqueda, query.CategoriaId, query.IncluirInactivos, pagina, tamano, ct);
+            query.Busqueda, query.CategoriaId, query.IncluirInactivos, query.SoloSinFoto, pagina, tamano, ct);
     }
 }
 
 // ---------- Actualizar (datos del producto y de su variante por defecto) ----------
+/// <param name="VisibleEnTienda">null = no cambiar.</param>
 public sealed record ActualizarProductoCommand(
     Guid Id,
     string Nombre,
@@ -133,7 +140,8 @@ public sealed record ActualizarProductoCommand(
     decimal Costo,
     decimal Precio,
     decimal StockMinimo,
-    bool Activo) : ICommand<Guid>;
+    bool Activo,
+    bool? VisibleEnTienda = null) : ICommand<Guid>;
 
 public sealed class ActualizarProductoValidator : AbstractValidator<ActualizarProductoCommand>
 {
@@ -180,6 +188,8 @@ internal sealed class ActualizarProductoHandler(
             variante.CambiarCodigoBarras(codigo);
             variante.DefinirPrecios(command.Costo, command.Precio);
             variante.DefinirLimitesDeStock(command.StockMinimo, variante.StockMaximo is { } max && max >= command.StockMinimo ? max : null);
+
+            if (command.VisibleEnTienda is { } visible) producto.DefinirVisibilidadEnTienda(visible);
 
             if (command.Activo) { producto.Activar(); variante.Activar(); }
             else { producto.Desactivar(); }

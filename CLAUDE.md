@@ -23,7 +23,7 @@ src/Modules/<Módulo>/          Identidad, Catalogo, Inventario, Ventas
     *.Infrastructure           DbContext, migraciones, repositorios, registro del módulo
     *.Contracts                lo que ven los demás módulos (Catalogo e Inventario)
 sql/                           seguridad y permisos (se ejecutan después de las migraciones)
-tests/                         Ventas.UnitTests, Inventario.UnitTests (xUnit, sin base de datos)
+tests/                         Ventas, Inventario y Catalogo .UnitTests (xUnit, sin base de datos)
 frontend/src/features/         una carpeta por pantalla, con su api.ts
 ```
 
@@ -55,6 +55,8 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 - Crédito y puntos requieren un cliente registrado, no el cliente general.
 - Los productos con lotes aún no se pueden vender.
 - Las compras de mercancía no son gastos: entran por inventario.
+- Tienda en línea: un producto solo se publica si se marca `VisibleEnTienda` (apagado al crear; con lotes no se permite).
+- Fotos: `Producto.Imagen` guarda el nombre del archivo, no la URL; se accede por `IAlmacenImagenes`. En desarrollo van a `App_Data/imagenes` (`Imagenes:Carpeta`); en producción aún no hay almacén y subir fotos responde `imagenes.no_configuradas`. Son públicas.
 
 ### Frontend
 

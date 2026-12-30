@@ -46,6 +46,7 @@ internal sealed class ProductoConfiguration : IEntityTypeConfiguration<Producto>
 
         b.Property(x => x.Nombre).HasMaxLength(200).IsRequired();
         b.Property(x => x.Descripcion).HasMaxLength(2000);
+        b.Property(x => x.Imagen).HasMaxLength(200);
         b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20).IsRequired();
         b.Property(x => x.Atributos).HasJsonbDictionary();
 

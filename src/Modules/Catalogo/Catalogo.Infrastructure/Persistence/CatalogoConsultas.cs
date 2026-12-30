@@ -6,17 +6,19 @@ using Microsoft.EntityFrameworkCore;
 namespace Catalogo.Infrastructure.Persistence;
 
 /// <summary>Consultas de solo lectura: proyectan directo a DTOs, sin rastrear entidades.</summary>
-internal sealed class CatalogoConsultas(CatalogoDbContext db) : ICatalogoConsultas
+internal sealed class CatalogoConsultas(CatalogoDbContext db, IAlmacenImagenes imagenes) : ICatalogoConsultas
 {
-    public Task<ProductoDetalleDto?> ObtenerProductoAsync(Guid id, CancellationToken ct)
-        => db.Productos
+    // Las consultas traen el nombre del archivo en ImagenUrl; al final se convierte en la dirección pública
+    public async Task<ProductoDetalleDto?> ObtenerProductoAsync(Guid id, CancellationToken ct)
+    {
+        var producto = await db.Productos
             .AsNoTracking()
             .Where(p => p.Id == id)
             .Select(p => new ProductoDetalleDto(
                 p.Id, p.Nombre, p.Descripcion, p.Tipo,
                 p.UnidadBaseId, p.CategoriaId, p.MarcaId,
                 p.ManejaInventario, p.ManejaLotes, p.ManejaVencimiento, p.ManejaSeriales,
-                p.Activo,
+                p.Activo, p.VisibleEnTienda, p.Imagen,
                 p.Variantes
                     .Select(v => new VarianteDto(
                         v.Id, v.Sku, v.CodigoBarras, v.Nombre, v.EsDefault,
@@ -24,12 +26,16 @@ internal sealed class CatalogoConsultas(CatalogoDbContext db) : ICatalogoConsult
                     .ToList()))
             .FirstOrDefaultAsync(ct);
 
+        return producto is null ? null : producto with { ImagenUrl = imagenes.ObtenerUrl(producto.ImagenUrl) };
+    }
+
     public async Task<PaginaDto<ProductoResumenDto>> ListarProductosAsync(
-        string? busqueda, Guid? categoriaId, bool incluirInactivos, int pagina, int tamanoPagina, CancellationToken ct)
+        string? busqueda, Guid? categoriaId, bool incluirInactivos, bool soloSinFoto, int pagina, int tamanoPagina, CancellationToken ct)
     {
         var consulta = db.Productos.AsNoTracking();
 
         if (!incluirInactivos) consulta = consulta.Where(p => p.Activo);
+        if (soloSinFoto) consulta = consulta.Where(p => p.Imagen == null);
         if (categoriaId is { } categoria) consulta = consulta.Where(p => p.CategoriaId == categoria);
 
         if (!string.IsNullOrWhiteSpace(busqueda))
@@ -52,12 +58,14 @@ internal sealed class CatalogoConsultas(CatalogoDbContext db) : ICatalogoConsult
                     v.Id, v.CodigoBarras, v.CostoEstandar, v.StockMinimo,
                     p.CategoriaId,
                     db.Categorias.Where(c => c.Id == p.CategoriaId).Select(c => c.Nombre).FirstOrDefault(),
-                    p.UnidadBaseId, p.ManejaInventario, p.ManejaLotes, p.Descripcion))
+                    p.UnidadBaseId, p.ManejaInventario, p.ManejaLotes, p.Descripcion,
+                    p.VisibleEnTienda, p.Imagen))
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToListAsync(ct);
 
-        return new PaginaDto<ProductoResumenDto>(items, pagina, tamanoPagina, total);
+        return new PaginaDto<ProductoResumenDto>(
+            items.ConvertAll(p => p with { ImagenUrl = imagenes.ObtenerUrl(p.ImagenUrl) }), pagina, tamanoPagina, total);
     }
 
     public async Task<IReadOnlyList<UnidadMedidaDto>> ListarUnidadesAsync(CancellationToken ct)

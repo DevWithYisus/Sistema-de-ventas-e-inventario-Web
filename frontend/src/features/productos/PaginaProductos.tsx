@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, FolderTree, Plus, Search } from "lucide-react";
-import { mensajeDeError } from "../../api/cliente";
+import { ChevronLeft, ChevronRight, FolderTree, ImageOff, Plus, Search } from "lucide-react";
+import { mensajeDeError, urlDeImagen } from "../../api/cliente";
 import type { ProductoResumen } from "../../api/tipos";
 import { useAuth } from "../../auth/AuthContext";
 import { Permisos } from "../../auth/permisos";
@@ -22,7 +22,7 @@ export function PaginaProductos() {
   const puedeVerStock = tienePermiso(Permisos.InventarioLeer);
 
   const [texto, setTexto] = useState("");
-  const [filtros, setFiltros] = useState<FiltrosProductos>({ busqueda: "", categoriaId: "", inactivos: false, pagina: 1 });
+  const [filtros, setFiltros] = useState<FiltrosProductos>({ busqueda: "", categoriaId: "", inactivos: false, sinFoto: false, pagina: 1 });
   const [editando, setEditando] = useState<ProductoResumen | null>(null);
   const [creando, setCreando] = useState(false);
   const [viendoCategorias, setViendoCategorias] = useState(false);
@@ -95,6 +95,15 @@ export function PaginaProductos() {
           />
           Ver inactivos
         </label>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-700">
+          <input
+            type="checkbox"
+            checked={filtros.sinFoto}
+            onChange={(e) => setFiltros((f) => ({ ...f, sinFoto: e.target.checked, pagina: 1 }))}
+            className="size-4 accent-bosque-700"
+          />
+          Solo sin foto
+        </label>
       </div>
 
       {lista.error && <Alerta>No se pudieron cargar los productos. {mensajeDeError(lista.error)}</Alerta>}
@@ -108,7 +117,7 @@ export function PaginaProductos() {
           </div>
         ) : productos.length === 0 ? (
           <p className="px-6 py-14 text-center text-stone-500">
-            {filtros.busqueda || filtros.categoriaId ? "Ningún producto coincide con la búsqueda." : "Aún no hay productos. Crea el primero."}
+            {filtros.busqueda || filtros.categoriaId || filtros.sinFoto ? "Ningún producto coincide con los filtros." : "Aún no hay productos. Crea el primero."}
           </p>
         ) : (
           <div className={`overflow-x-auto ${lista.isPlaceholderData ? "opacity-60" : ""}`}>
@@ -193,25 +202,44 @@ function FilaProducto({
       className={`${alAbrir ? "cursor-pointer hover:bg-crema-50" : ""} ${p.activo ? "" : "bg-stone-50 text-stone-400"}`}
     >
       <td className="px-5 py-3">
-        {alAbrir ? (
-          <button
-            type="button"
-            onClick={(e) => (e.stopPropagation(), alAbrir())}
-            className="text-left font-bold text-stone-800 hover:text-bosque-800"
-          >
-            {p.nombre}
-          </button>
-        ) : (
-          <span className="font-bold text-stone-800">{p.nombre}</span>
-        )}
-        {!p.activo && <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-bold text-stone-600">Inactivo</span>}
-        {p.tipo === "Servicio" && (
-          <span className="ml-2 rounded-full bg-bosque-50 px-2 py-0.5 text-xs font-bold text-bosque-800">Servicio</span>
-        )}
-        <p className="text-xs text-stone-500">
-          {p.sku}
-          {p.codigoBarras ? ` · ${p.codigoBarras}` : ""}
-        </p>
+        <div className="flex items-center gap-3">
+          {p.imagenUrl ? (
+            <img
+              src={urlDeImagen(p.imagenUrl)}
+              alt=""
+              loading="lazy"
+              className="size-11 shrink-0 rounded-lg bg-white object-contain ring-1 ring-stone-200"
+            />
+          ) : (
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-400" title="Sin foto">
+              <ImageOff className="size-4" aria-hidden />
+            </span>
+          )}
+          <div className="min-w-0">
+            {alAbrir ? (
+              <button
+                type="button"
+                onClick={(e) => (e.stopPropagation(), alAbrir())}
+                className="text-left font-bold text-stone-800 hover:text-bosque-800"
+              >
+                {p.nombre}
+              </button>
+            ) : (
+              <span className="font-bold text-stone-800">{p.nombre}</span>
+            )}
+            {!p.activo && <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs font-bold text-stone-600">Inactivo</span>}
+            {p.tipo === "Servicio" && (
+              <span className="ml-2 rounded-full bg-bosque-50 px-2 py-0.5 text-xs font-bold text-bosque-800">Servicio</span>
+            )}
+            {p.visibleEnTienda && (
+              <span className="ml-2 rounded-full bg-bosque-50 px-2 py-0.5 text-xs font-bold text-bosque-800">En tienda</span>
+            )}
+            <p className="text-xs text-stone-500">
+              {p.sku}
+              {p.codigoBarras ? ` · ${p.codigoBarras}` : ""}
+            </p>
+          </div>
+        </div>
       </td>
       <td className="px-3 py-3 text-stone-600">{p.categoria ?? "—"}</td>
       <td className="px-3 py-3 text-right tabular-nums">{formatearPesos(p.costoEstandar)}</td>

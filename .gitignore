@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Fotos de productos en desarrollo
+App_Data/
+
 # User-specific files
 *.rsuser
 *.suo

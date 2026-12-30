@@ -6,7 +6,8 @@ import { Boton } from "../../ui/Boton";
 import { AreaTexto, claseCampo, Dinero, Etiqueta, Texto } from "../../ui/Campos";
 import { Modal } from "../../ui/Modal";
 import { formatearPorcentaje } from "../../utils/formato";
-import { useActualizarProducto, useCategorias, useCrearProducto, useCrearUnidad, useUnidades } from "./api";
+import { CampoFoto, type CambioDeFoto } from "./CampoFoto";
+import { useActualizarProducto, useCambiarFoto, useCategorias, useCrearProducto, useCrearUnidad, useUnidades } from "./api";
 
 interface Props {
   abierto: boolean;
@@ -27,6 +28,7 @@ interface Formulario {
   precio: number | null;
   stockMinimo: string;
   activo: boolean;
+  visibleEnTienda: boolean;
 }
 
 const nuevo: Formulario = {
@@ -41,6 +43,7 @@ const nuevo: Formulario = {
   precio: null,
   stockMinimo: "0",
   activo: true,
+  visibleEnTienda: false,
 };
 
 export function ModalProducto({ abierto, alCerrar, producto }: Props) {
@@ -49,16 +52,24 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
   const crear = useCrearProducto();
   const actualizar = useActualizarProducto();
   const crearUnidad = useCrearUnidad();
+  const cambiarFoto = useCambiarFoto();
   const [f, setF] = useState<Formulario>(nuevo);
+  const [foto, setFoto] = useState<CambioDeFoto>(undefined);
+  // Si el producto se creó pero la foto falló, "Guardar" reintenta sin crearlo dos veces
+  const [creadoId, setCreadoId] = useState<string | null>(null);
 
-  const editando = !!producto;
-  const guardando = crear.isPending || actualizar.isPending;
+  const idExistente = producto?.id ?? creadoId;
+  const editando = !!idExistente;
+  const guardando = crear.isPending || actualizar.isPending || cambiarFoto.isPending;
   const error = crear.error ?? actualizar.error ?? crearUnidad.error;
 
   useEffect(() => {
     if (!abierto) return;
     crear.reset();
     actualizar.reset();
+    cambiarFoto.reset();
+    setFoto(undefined);
+    setCreadoId(null);
     setF(
       producto
         ? {
@@ -73,6 +84,7 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
             precio: producto.precioBase,
             stockMinimo: String(producto.stockMinimo),
             activo: producto.activo,
+            visibleEnTienda: producto.visibleEnTienda,
           }
         : nuevo,
     );
@@ -93,45 +105,53 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
   const stockMinimo = Number(f.stockMinimo.replace(",", ".")) || 0;
   const valido = f.nombre.trim() && (editando || (f.sku.trim() && f.unidadBaseId)) && f.precio !== null;
 
-  function alEnviar(e: FormEvent) {
+  async function alEnviar(e: FormEvent) {
     e.preventDefault();
-    if (!valido) return;
-    const cerrar = { onSuccess: alCerrar };
+    if (!valido || guardando) return;
 
-    if (producto) {
-      actualizar.mutate(
-        {
-          id: producto.id,
-          cambios: {
-            nombre: f.nombre.trim(),
-            descripcion: f.descripcion.trim() || null,
-            categoriaId: f.categoriaId || null,
-            codigoBarras: f.codigoBarras.trim() || null,
-            costo: f.costo ?? 0,
-            precio: f.precio ?? 0,
-            stockMinimo,
-            activo: f.activo,
-          },
-        },
-        cerrar,
-      );
-    } else {
-      crear.mutate(
-        {
+    try {
+      const id = await guardarDatos();
+      if (foto !== undefined) await cambiarFoto.mutateAsync({ id, foto });
+      alCerrar();
+    } catch {
+      // El mensaje sale de crear.error, actualizar.error o cambiarFoto.error
+    }
+  }
+
+  async function guardarDatos(): Promise<string> {
+    if (idExistente) {
+      await actualizar.mutateAsync({
+        id: idExistente,
+        cambios: {
           nombre: f.nombre.trim(),
-          sku: f.sku.trim(),
-          unidadBaseId: f.unidadBaseId,
-          tipo: f.tipo,
-          categoriaId: f.categoriaId || undefined,
-          codigoBarras: f.codigoBarras.trim() || undefined,
-          descripcion: f.descripcion.trim() || undefined,
+          descripcion: f.descripcion.trim() || null,
+          categoriaId: f.categoriaId || null,
+          codigoBarras: f.codigoBarras.trim() || null,
           costo: f.costo ?? 0,
           precio: f.precio ?? 0,
           stockMinimo,
+          activo: f.activo,
+          visibleEnTienda: f.visibleEnTienda,
         },
-        cerrar,
-      );
+      });
+      return idExistente;
     }
+
+    const { id } = await crear.mutateAsync({
+      nombre: f.nombre.trim(),
+      sku: f.sku.trim(),
+      unidadBaseId: f.unidadBaseId,
+      tipo: f.tipo,
+      categoriaId: f.categoriaId || undefined,
+      codigoBarras: f.codigoBarras.trim() || undefined,
+      descripcion: f.descripcion.trim() || undefined,
+      costo: f.costo ?? 0,
+      precio: f.precio ?? 0,
+      stockMinimo,
+      visibleEnTienda: f.visibleEnTienda,
+    });
+    setCreadoId(id);
+    return id;
   }
 
   return (
@@ -152,7 +172,9 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
         </>
       }
     >
-      <form id="form-producto" onSubmit={alEnviar} className="space-y-4">
+      <form id="form-producto" onSubmit={(e) => void alEnviar(e)} className="space-y-4">
+        <CampoFoto actual={producto?.imagenUrl ?? null} cambio={foto} alCambiar={setFoto} deshabilitado={guardando} />
+
         <div>
           <Etiqueta htmlFor="p-nombre">Nombre</Etiqueta>
           <Texto id="p-nombre" value={f.nombre} onChange={(e) => cambiar("nombre", e.target.value)} maxLength={200} />
@@ -300,6 +322,19 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
           <AreaTexto id="p-desc" value={f.descripcion} onChange={(e) => cambiar("descripcion", e.target.value)} maxLength={2000} />
         </div>
 
+        <label className="flex items-center gap-3 rounded-xl bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-700">
+          <input
+            type="checkbox"
+            checked={f.visibleEnTienda}
+            // Con lotes no se puede publicar, pero sí ocultar
+            disabled={producto?.manejaLotes && !f.visibleEnTienda}
+            onChange={(e) => cambiar("visibleEnTienda", e.target.checked)}
+            className="size-4 accent-bosque-700"
+          />
+          Visible en la tienda en línea
+          {producto?.manejaLotes && <span className="font-normal text-stone-500">(no disponible para productos con lotes)</span>}
+        </label>
+
         {editando && (
           <label className="flex items-center gap-3 rounded-xl bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-700">
             <input
@@ -314,6 +349,9 @@ export function ModalProducto({ abierto, alCerrar, producto }: Props) {
         )}
 
         {error ? <Alerta>{mensajeDeError(error)}</Alerta> : null}
+        {cambiarFoto.error ? (
+          <Alerta>Los datos se guardaron, pero la foto no. {mensajeDeError(cambiarFoto.error)}</Alerta>
+        ) : null}
       </form>
     </Modal>
   );

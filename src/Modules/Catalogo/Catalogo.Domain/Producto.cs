@@ -33,6 +33,12 @@ public sealed class Producto : AuditableEntity
 
     public bool Activo { get; private set; } = true;
 
+    /// <summary>Se publica en la tienda en línea. Apagado al crear: nada se publica por accidente.</summary>
+    public bool VisibleEnTienda { get; private set; }
+
+    /// <summary>Archivo de la foto dentro del almacén de imágenes (no es una URL). null = sin foto.</summary>
+    public string? Imagen { get; private set; }
+
     public IReadOnlyCollection<Variante> Variantes => _variantes;
 
     public static Producto Crear(
@@ -116,6 +122,18 @@ public sealed class Producto : AuditableEntity
         CategoriaId = categoriaId;
         MarcaId = marcaId;
     }
+
+    public void DefinirVisibilidadEnTienda(bool visible)
+    {
+        if (visible && ManejaLotes)
+            throw new DomainException("producto.tienda_con_lotes",
+                "Los productos con lotes aún no se pueden vender, así que no se pueden publicar en la tienda.");
+
+        VisibleEnTienda = visible;
+    }
+
+    /// <summary>Cambia o quita (null) la foto.</summary>
+    public void CambiarImagen(string? imagen) => Imagen = Guard.Opcional(imagen, nameof(imagen), 200);
 
     public void Desactivar() => Activo = false;
     public void Activar() => Activo = true;
