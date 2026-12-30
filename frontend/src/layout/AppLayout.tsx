@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { KeyRound, LogOut, Menu, X } from "lucide-react";
 import { ModalCambiarMiPassword } from "../features/usuarios/ModalCambiarMiPassword";
 import { useAuth } from "../auth/AuthContext";
+import { Permisos } from "../auth/permisos";
+import { usePedidosNuevos } from "../features/pedidos/api";
 import { navegacion } from "./navegacion";
 import { Logo } from "../ui/Logo";
 
@@ -72,6 +74,7 @@ function MenuLateral({ alCerrar }: { alCerrar?: () => void }) {
   const { usuario, tienePermiso, cerrarSesion } = useAuth();
   const [cambiandoPassword, setCambiandoPassword] = useState(false);
   const items = navegacion.filter((item) => tienePermiso(item.permiso));
+  const nuevos = usePedidosNuevos(tienePermiso(Permisos.PedidosGestionar)).data ?? 0;
 
   return (
     <nav className="flex h-full flex-col bg-bosque-900 text-bosque-50" aria-label="Menú principal">
@@ -112,6 +115,14 @@ function MenuLateral({ alCerrar }: { alCerrar?: () => void }) {
             >
               <Icono className="size-5 shrink-0" aria-hidden />
               <span className="flex-1">{etiqueta}</span>
+              {ruta === "/pedidos" && nuevos > 0 && (
+                <span
+                  className="min-w-6 rounded-full bg-ambar-500 px-1.5 py-0.5 text-center text-xs font-extrabold text-bosque-950 tabular-nums"
+                  aria-label={`${nuevos} sin atender`}
+                >
+                  {nuevos}
+                </span>
+              )}
               {pendiente && (
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-bosque-200 uppercase">
                   Pronto

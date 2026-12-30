@@ -154,6 +154,72 @@ export interface ConfiguracionVentas {
   telefono: string | null;
   mensajePie: string | null;
   anchoTirillaMm: 58 | 80;
+  tiendaWhatsapp: string | null;
+  /** null = el domicilio nunca es gratis. */
+  domicilioGratisSobre: number | null;
+}
+
+// ---------- Pedidos de la tienda en línea ----------
+
+export type EstadoPedido = "Nuevo" | "Confirmado" | "EnCamino" | "Entregado" | "Cancelado";
+
+/** GET /api/pedidos */
+export interface PedidoResumen {
+  id: string;
+  numero: string;
+  fecha: string;
+  estado: EstadoPedido;
+  clienteNombre: string;
+  celular: string;
+  ciudad: string;
+  barrio: string;
+  unidades: number;
+  subtotal: number;
+  /** null = por confirmar; 0 = gratis. */
+  domicilio: number | null;
+  cobrado: boolean;
+}
+
+export interface PedidoLinea {
+  id: string;
+  varianteId: string;
+  sku: string;
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  total: number;
+  /** Stock actual; null si no aplica. */
+  disponible: number | null;
+}
+
+/** GET /api/pedidos/{id} */
+export interface Pedido {
+  id: string;
+  numero: string;
+  fecha: string;
+  estado: EstadoPedido;
+  clienteNombre: string;
+  celular: string;
+  ciudad: string;
+  direccion: string;
+  complemento: string | null;
+  barrio: string;
+  observacion: string | null;
+  formaPago: MetodoPago;
+  subtotal: number;
+  domicilio: number | null;
+  ventaId: string | null;
+  ventaNumero: string | null;
+  cobradoEn: string | null;
+  motivoCancelacion: string | null;
+  lineas: PedidoLinea[];
+  clientes: {
+    vinculado: ClienteResumen | null;
+    /** Sin vinculado: registrados con el mismo celular. */
+    coincidencias: ClienteResumen[];
+    /** Nadie tiene ese celular, pero el nombre se parece. */
+    mismoNombre: ClienteResumen[];
+  };
 }
 
 export interface LineaVentaRequest {

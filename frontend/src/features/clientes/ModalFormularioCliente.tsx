@@ -93,7 +93,7 @@ export function ModalFormularioCliente({ abierto, alCerrar, cliente, alGuardar }
           <Boton variante="secundario" onClick={alCerrar} disabled={guardar.isPending}>
             Cancelar
           </Boton>
-          <Boton type="submit" form="form-cliente" cargando={guardar.isPending} disabled={!datos.nombre.trim()}>
+          <Boton type="submit" form="form-cliente" cargando={guardar.isPending} disabled={!datos.nombre.trim() || !datos.telefono?.trim()}>
             Guardar
           </Boton>
         </>
@@ -112,10 +112,8 @@ export function ModalFormularioCliente({ abierto, alCerrar, cliente, alGuardar }
             <Texto id="c-doc" {...texto("documento")} maxLength={30} />
           </div>
           <div>
-            <Etiqueta htmlFor="c-tel" ayuda="(opcional)">
-              Teléfono
-            </Etiqueta>
-            <Texto id="c-tel" {...texto("telefono")} maxLength={30} inputMode="tel" />
+            <Etiqueta htmlFor="c-tel">Celular</Etiqueta>
+            <Texto id="c-tel" {...texto("telefono")} maxLength={20} inputMode="tel" placeholder="3001234567" required />
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

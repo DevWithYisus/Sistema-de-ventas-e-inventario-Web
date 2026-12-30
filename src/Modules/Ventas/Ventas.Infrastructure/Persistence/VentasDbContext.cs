@@ -30,10 +30,13 @@ public sealed class VentasDbContext : TenantDbContext, IVentasUnitOfWork
     public DbSet<CategoriaGasto> CategoriasGasto => Set<CategoriaGasto>();
     public DbSet<Gasto> Gastos => Set<Gasto>();
 
+    public DbSet<Pedido> Pedidos => Set<Pedido>();
+
     protected override void ConfigureModule(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(VentasDbContext).Assembly);
+        TextoSinTildes.Registrar(modelBuilder);
     }
 
     public async Task<ITransaccion> IniciarTransaccionAsync(CancellationToken cancellationToken)

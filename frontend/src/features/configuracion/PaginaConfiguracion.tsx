@@ -12,6 +12,7 @@ import { formatearNumero, formatearPesos, formatearPorcentaje } from "../../util
 import { useActualizarCategoriaGasto, useCategoriasGasto, useCrearCategoriaGasto } from "../gastos/api";
 import { useConfiguracionVentas } from "../pos/api";
 import { Tirilla } from "../pos/Tirilla";
+import { TiendaEnLinea } from "./TiendaEnLinea";
 
 export function PaginaConfiguracion() {
   const configuracion = useConfiguracionVentas();
@@ -20,7 +21,7 @@ export function PaginaConfiguracion() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-extrabold text-stone-900 sm:text-3xl">Configuración</h1>
-        <p className="mt-1 text-stone-600">Programa de puntos, datos de la tirilla y categorías de gastos.</p>
+        <p className="mt-1 text-stone-600">Programa de puntos, tirilla, tienda en línea y categorías de gastos.</p>
       </header>
 
       {configuracion.error && <Alerta>No se pudo cargar la configuración. {mensajeDeError(configuracion.error)}</Alerta>}
@@ -30,6 +31,8 @@ export function PaginaConfiguracion() {
       ) : (
         <FormularioConfiguracion inicial={configuracion.data} />
       )}
+
+      {configuracion.data && <TiendaEnLinea inicial={configuracion.data} />}
 
       <CategoriasDeGasto />
     </div>

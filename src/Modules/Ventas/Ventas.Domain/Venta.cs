@@ -8,6 +8,9 @@ namespace Ventas.Domain;
 /// </summary>
 public sealed class Venta : AuditedEntity
 {
+    /// <summary>Identifica la línea de domicilio, que no es un producto del catálogo.</summary>
+    public static readonly Guid VarianteDomicilio = new("d0c1c110-0000-7000-8000-000000000001");
+
     private readonly List<VentaDetalle> _detalles = [];
     private readonly List<Pago> _pagos = [];
 
@@ -106,6 +109,11 @@ public sealed class Venta : AuditedEntity
         Recalcular();
         return detalle;
     }
+
+    /// <summary>Domicilio de un pedido de la tienda: se cobra como una línea más, sin inventario.</summary>
+    public VentaDetalle AgregarDomicilio(decimal valor)
+        => AgregarLinea(VarianteDomicilio, "DOMICILIO", "Domicilio", 1, Guard.Positivo(valor, nameof(valor)),
+            descuentoPorcentaje: 0, impuestoPorcentaje: 0, afectaInventario: false);
 
     public Pago AgregarPago(MetodoPago metodo, decimal monto, string? referencia = null, decimal? recibido = null)
     {

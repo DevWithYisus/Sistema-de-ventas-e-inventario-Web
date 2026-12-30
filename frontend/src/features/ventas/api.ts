@@ -51,7 +51,7 @@ export function useAnularVenta() {
       solicitar<string>(`/api/ventas/${id}/anular`, { metodo: "POST", cuerpo: { motivo } }),
     onSuccess: () => {
       // La anulación devuelve inventario, deuda, puntos y efectivo: todo eso cambia
-      for (const clave of ["ventas", "dashboard", "caja", "clientes", "inventario"]) {
+      for (const clave of ["ventas", "dashboard", "caja", "clientes", "inventario", "pedidos"]) {
         void queryClient.invalidateQueries({ queryKey: [clave] });
       }
     },

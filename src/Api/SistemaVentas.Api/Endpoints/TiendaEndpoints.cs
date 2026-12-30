@@ -2,6 +2,7 @@ using Core.Application.Common;
 using Core.Application.Messaging;
 using SistemaVentas.Api.Http;
 using SistemaVentas.Api.Tenancy;
+using Ventas.Application.Pedidos;
 using Ventas.Application.Tienda;
 
 namespace SistemaVentas.Api.Endpoints;
@@ -16,6 +17,17 @@ public static class TiendaEndpoints
             .AllowAnonymous()
             .RequireRateLimiting("tienda")
             .AddEndpointFilter<NegocioDeTiendaFilter>();
+
+        grupo.MapGet("/", async (IQueryHandler<ObtenerInfoTiendaQuery, InfoTiendaDto> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new ObtenerInfoTiendaQuery(), ct)).ToHttp());
+
+        // Límite más estricto que el del catálogo: evita que llenen el sistema de pedidos falsos
+        grupo.MapPost("/pedidos", async (
+                CrearPedidoCommand comando,
+                ICommandHandler<CrearPedidoCommand, PedidoCreadoDto> handler,
+                CancellationToken ct) =>
+                (await handler.HandleAsync(comando, ct)).ToHttp())
+            .RequireRateLimiting("pedidos");
 
         // ?busqueda=gato&categoriaId=...&pagina=1&tamanoPagina=24
         grupo.MapGet("/productos", async (

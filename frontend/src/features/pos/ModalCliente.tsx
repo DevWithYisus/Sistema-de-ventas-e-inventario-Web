@@ -132,6 +132,8 @@ export function ModalCliente({ abierto, alCerrar, alElegir }: Props) {
   );
 }
 
+const esCelular = (texto: string) => /^(57)?3\d{9}$/.test(texto.replace(/\D/g, ""));
+
 function FormularioCliente({
   alCancelar,
   alCrear,
@@ -145,8 +147,9 @@ function FormularioCliente({
   const [datos, setDatos] = useState<NuevoCliente>({
     // Si lo escrito en la búsqueda parece un nombre, se aprovecha
     nombre: /\d/.test(nombreInicial) ? "" : nombreInicial.trim(),
-    documento: /^\d+$/.test(nombreInicial.trim()) ? nombreInicial.trim() : "",
-    telefono: "",
+    // y si es un número, el celular (10 dígitos que empiezan por 3) o el documento
+    documento: /^\d+$/.test(nombreInicial.trim()) && !esCelular(nombreInicial) ? nombreInicial.trim() : "",
+    telefono: esCelular(nombreInicial) ? nombreInicial.trim() : "",
     direccion: "",
     complementoDireccion: "",
   });
@@ -194,10 +197,16 @@ function FormularioCliente({
           <Texto id="cli-doc" value={datos.documento} onChange={cambiar("documento")} maxLength={30} inputMode="numeric" />
         </div>
         <div>
-          <Etiqueta htmlFor="cli-tel" ayuda="(opcional)">
-            Teléfono
-          </Etiqueta>
-          <Texto id="cli-tel" value={datos.telefono} onChange={cambiar("telefono")} maxLength={30} inputMode="tel" />
+          <Etiqueta htmlFor="cli-tel">Celular</Etiqueta>
+          <Texto
+            id="cli-tel"
+            value={datos.telefono}
+            onChange={cambiar("telefono")}
+            maxLength={20}
+            inputMode="tel"
+            placeholder="3001234567"
+            required
+          />
         </div>
       </div>
       <div>
@@ -225,7 +234,7 @@ function FormularioCliente({
         <Boton variante="secundario" onClick={alCancelar} disabled={crear.isPending}>
           Volver
         </Boton>
-        <Boton type="submit" cargando={crear.isPending} disabled={!datos.nombre.trim()}>
+        <Boton type="submit" cargando={crear.isPending} disabled={!datos.nombre.trim() || !datos.telefono?.trim()}>
           Guardar y usar
         </Boton>
       </div>

@@ -15,6 +15,7 @@ import { PaginaConfiguracion } from "./features/configuracion/PaginaConfiguracio
 import { PaginaProductos } from "./features/productos/PaginaProductos";
 import { PaginaInventario } from "./features/inventario/PaginaInventario";
 import { PaginaVentas } from "./features/ventas/PaginaVentas";
+import { PaginaPedidos } from "./features/pedidos/PaginaPedidos";
 import { HistorialCaja } from "./features/caja/HistorialCaja";
 import { PaginaUsuarios } from "./features/usuarios/PaginaUsuarios";
 import { Permisos } from "./auth/permisos";
@@ -47,6 +48,15 @@ export function App() {
           element={
             <RequierePermiso permiso={Permisos.VentasVender}>
               <PuntoDeVenta />
+            </RequierePermiso>
+          }
+        />
+
+        <Route
+          path="pedidos"
+          element={
+            <RequierePermiso permiso={Permisos.PedidosGestionar}>
+              <PaginaPedidos />
             </RequierePermiso>
           }
         />

@@ -14,6 +14,11 @@ public sealed class Cliente : AuditableEntity
 
     public string Nombre { get; private set; } = null!;
     public string? Documento { get; private set; }
+
+    /// <summary>
+    /// Celular de 10 dígitos: identifica al cliente cuando pide por la tienda. Obligatorio.
+    /// null solo en el cliente general y en clientes antiguos que aún no lo tienen.
+    /// </summary>
     public string? Telefono { get; private set; }
     public string? Direccion { get; private set; }
     public string? ComplementoDireccion { get; private set; }
@@ -48,6 +53,12 @@ public sealed class Cliente : AuditableEntity
     {
         ExigirNoGeneral("El cliente general no se puede modificar.");
         AsignarDatos(nombre, documento, telefono, direccion, complementoDireccion, email, notas);
+    }
+
+    public void CambiarCelular(string celular)
+    {
+        ExigirNoGeneral("El cliente general no se puede modificar.");
+        Telefono = Celular.Exigir(celular);
     }
 
     public void AsignarCupo(decimal cupo)
@@ -137,7 +148,7 @@ public sealed class Cliente : AuditableEntity
     {
         Nombre = Guard.NoVacio(nombre, nameof(nombre), 150);
         Documento = Guard.Opcional(documento, nameof(documento), 30);
-        Telefono = Guard.Opcional(telefono, nameof(telefono), 30);
+        Telefono = Celular.Exigir(telefono);
         Direccion = Guard.Opcional(direccion, nameof(direccion), 200);
         ComplementoDireccion = Guard.Opcional(complementoDireccion, nameof(complementoDireccion), 200);
         Email = Guard.Opcional(email, nameof(email), 256)?.ToLowerInvariant();

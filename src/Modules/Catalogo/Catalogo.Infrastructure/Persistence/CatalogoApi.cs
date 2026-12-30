@@ -1,6 +1,7 @@
 using Catalogo.Application.Abstracciones;
 using Catalogo.Contracts;
 using Catalogo.Domain;
+using Core.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Catalogo.Infrastructure.Persistence;
@@ -141,9 +142,9 @@ internal sealed class CatalogoApi(CatalogoDbContext db, IAlmacenImagenes imagene
         {
             var patron = $"%{Escapar(TextoSinTildes.Quitar(palabra))}%";
             consulta = consulta.Where(p =>
-                EF.Functions.ILike(CatalogoDbContext.Translate(p.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron) ||
+                EF.Functions.ILike(TextoSinTildes.Translate(p.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron) ||
                 db.Categorias.Any(c => c.Id == p.CategoriaId &&
-                    EF.Functions.ILike(CatalogoDbContext.Translate(c.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron)));
+                    EF.Functions.ILike(TextoSinTildes.Translate(c.Nombre, TextoSinTildes.Con, TextoSinTildes.Sin), patron)));
         }
 
         var total = await consulta.CountAsync(cancellationToken);
@@ -161,6 +162,16 @@ internal sealed class CatalogoApi(CatalogoDbContext db, IAlmacenImagenes imagene
             .FirstOrDefaultAsync(cancellationToken);
 
         return producto is null ? null : ConUrlDeImagen(producto);
+    }
+
+    public async Task<IReadOnlyList<ProductoDeTienda>> ObtenerProductosDeTiendaAsync(
+        IReadOnlyCollection<Guid> varianteIds, CancellationToken cancellationToken)
+    {
+        var ids = varianteIds.Distinct().ToList();
+        var productos = await ProyectarParaTienda(PublicadosEnTienda().Where(p => p.Variantes.Any(v => ids.Contains(v.Id))))
+            .ToListAsync(cancellationToken);
+
+        return productos.ConvertAll(ConUrlDeImagen);
     }
 
     public async Task<IReadOnlyList<CategoriaDeTienda>> ListarCategoriasDeTiendaAsync(CancellationToken cancellationToken)

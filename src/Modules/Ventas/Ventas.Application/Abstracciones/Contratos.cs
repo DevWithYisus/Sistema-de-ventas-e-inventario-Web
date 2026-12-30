@@ -38,6 +38,9 @@ public interface IClientesRepositorio
 
     Task<bool> DocumentoExisteAsync(string documento, Guid? excluirClienteId, CancellationToken ct);
 
+    /// <summary>Nombre del cliente que ya usa ese celular (10 dígitos), o null.</summary>
+    Task<string?> ObtenerNombrePorCelularAsync(string celular, CancellationToken ct);
+
     /// <summary>Bloquea el abono (FOR UPDATE). Debe llamarse dentro de una transacción.</summary>
     Task<Abono?> ObtenerAbonoParaAnularAsync(Guid abonoId, CancellationToken ct);
 }
@@ -104,6 +107,14 @@ public interface IClientesConsultas
 {
     Task<PaginaDto<ClienteResumenDto>> ListarAsync(
         string? buscar, bool soloConDeuda, bool incluirInactivos, int pagina, int tamanoPagina, CancellationToken ct);
+
+    /// <summary>Clientes con ese celular (10 dígitos), también los inactivos. Pueden ser varios si vienen de antes de exigirlo único.</summary>
+    Task<IReadOnlyList<ClienteResumenDto>> BuscarPorCelularAsync(string celular, CancellationToken ct);
+
+    /// <summary>Clientes activos con un nombre parecido, sin importar tildes ni mayúsculas (máximo 3).</summary>
+    Task<IReadOnlyList<ClienteResumenDto>> BuscarPorNombreAsync(string nombre, CancellationToken ct);
+
+    Task<ClienteResumenDto?> ObtenerResumenAsync(Guid clienteId, CancellationToken ct);
 
     Task<ClienteDto?> ObtenerAsync(Guid clienteId, decimal valorPunto, CancellationToken ct);
 

@@ -85,8 +85,19 @@ public sealed class VenderValidator : AbstractValidator<VenderCommand>
 ///     y la entrada de efectivo a la caja.
 ///  Si el paso 3 falla, el stock descontado se devuelve automáticamente (compensación).
 /// </summary>
-internal sealed class VenderHandler(
+internal sealed class VenderHandler(RegistradorDeVentas registrador) : ICommandHandler<VenderCommand, VentaRegistradaDto>
+{
+    public Task<Result<VentaRegistradaDto>> HandleAsync(VenderCommand command, CancellationToken ct)
+        => registrador.RegistrarAsync(command, pedido: null, ct);
+}
+
+/// <summary>Pedido de la tienda que se convierte en venta. Sus precios y su domicilio ya se acordaron con el cliente.</summary>
+public sealed record PedidoACobrar(Guid Id, decimal Domicilio);
+
+/// <summary>Hace el trabajo descrito en VenderHandler. Lo comparten el punto de venta y el cobro de pedidos.</summary>
+public sealed class RegistradorDeVentas(
     IVentasRepositorio repositorio,
+    IPedidosRepositorio pedidos,
     IClientesRepositorio clientes,
     IConfiguracionVentasRepositorio configuraciones,
     ICajaRepositorio cajas,
@@ -95,10 +106,11 @@ internal sealed class VenderHandler(
     ICatalogoApi catalogo,
     IInventarioApi inventario,
     TimeProvider reloj,
-    ILogger<VenderHandler> logger,
-    IValidator<VenderCommand> validador) : ICommandHandler<VenderCommand, VentaRegistradaDto>
+    ILogger<RegistradorDeVentas> logger,
+    IValidator<VenderCommand> validador)
 {
-    public async Task<Result<VentaRegistradaDto>> HandleAsync(VenderCommand command, CancellationToken ct)
+    /// <param name="pedido">null en una venta normal del punto de venta.</param>
+    public async Task<Result<VentaRegistradaDto>> RegistrarAsync(VenderCommand command, PedidoACobrar? pedido, CancellationToken ct)
     {
         var validacion = await validador.ValidateAsync(command, ct);
         if (!validacion.IsValid)
@@ -168,9 +180,10 @@ internal sealed class VenderHandler(
                     return Error.Validation("venta.sin_precio",
                         $"Línea {n}: '{info.Sku}' no tiene precio. Defínelo en el catálogo o indícalo en la línea.");
 
-                // Un precio menor al del catálogo también es un descuento: sin esto se saltaría el permiso
+                // Un precio menor al del catálogo también es un descuento: sin esto se saltaría el permiso.
+                // En un pedido el precio lo fijó el sistema cuando el cliente compró, así que no aplica.
                 var rebaja = linea.DescuentoPorcentaje > 0 || linea.DescuentoUnitario > 0 || precio < info.PrecioBase;
-                if (rebaja && !usuario.TienePermiso(Permisos.VentasDescuento))
+                if (rebaja && pedido is null && !usuario.TienePermiso(Permisos.VentasDescuento))
                     return new Error("venta.descuento_no_permitido", "No tienes permiso para aplicar descuentos.", ErrorType.Forbidden);
 
                 venta.AgregarLinea(
@@ -178,6 +191,9 @@ internal sealed class VenderHandler(
                     linea.DescuentoPorcentaje, linea.ImpuestoPorcentaje, afectaInventario: info.ManejaInventario,
                     descuentoUnitario: linea.DescuentoUnitario);
             }
+
+            if (pedido is { Domicilio: > 0 })
+                venta.AgregarDomicilio(pedido.Domicilio);
 
             foreach (var pago in command.Pagos)
                 venta.AgregarPago(pago.Metodo, pago.Monto, pago.Referencia, pago.Recibido);
@@ -261,6 +277,16 @@ internal sealed class VenderHandler(
             if (venta.PagadoEnEfectivo > 0)
                 cajas.Agregar(MovimientoCaja.Registrar(
                     sesion, TipoMovimientoCaja.Venta, venta.PagadoEnEfectivo, ahora, numero, venta.Id));
+
+            if (pedido is not null)
+            {
+                // Bloqueado: dos personas no pueden cobrar el mismo pedido, ni cobrarlo si otra lo acaba de cambiar
+                var bloqueado = await pedidos.ObtenerParaActualizarAsync(pedido.Id, ct)
+                    ?? throw new DomainException("pedido.no_encontrado", "El pedido ya no existe.");
+                if (bloqueado.Total != venta.Total || bloqueado.ClienteId != command.ClienteId)
+                    throw new DomainException("pedido.cambio", "El pedido cambió mientras lo cobrabas. Revísalo e inténtalo de nuevo.");
+                bloqueado.MarcarCobrado(venta.Id, ahora);
+            }
 
             await unitOfWork.SaveChangesAsync(ct);
             await transaccion.ConfirmarAsync(ct);

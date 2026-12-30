@@ -27,7 +27,8 @@ public sealed class DatosClienteValidator : AbstractValidator<IDatosCliente>
     {
         RuleFor(x => x.Nombre).NotEmpty().MaximumLength(150);
         RuleFor(x => x.Documento).MaximumLength(30);
-        RuleFor(x => x.Telefono).MaximumLength(30);
+        RuleFor(x => x.Telefono).Must(t => Celular.Normalizar(t) is not null)
+            .WithMessage("El celular es obligatorio: 10 dígitos que empiecen por 3.");
         RuleFor(x => x.Direccion).MaximumLength(200);
         RuleFor(x => x.ComplementoDireccion).MaximumLength(200);
         RuleFor(x => x.Email).EmailAddress().MaximumLength(256).When(x => !string.IsNullOrWhiteSpace(x.Email));
@@ -60,6 +61,9 @@ internal sealed class CrearClienteHandler(
         if (!string.IsNullOrEmpty(documento) && await repositorio.DocumentoExisteAsync(documento, null, ct))
             return Error.Conflict("cliente.documento_duplicado", $"Ya existe un cliente con el documento '{documento}'.");
 
+        if (await repositorio.ObtenerNombrePorCelularAsync(Celular.Exigir(command.Telefono), ct) is { } dueno)
+            return CelularDeOtro(dueno);
+
         var cliente = Cliente.Crear(
             command.Nombre, documento, command.Telefono, command.Direccion,
             command.ComplementoDireccion, command.Email, command.Notas);
@@ -69,6 +73,9 @@ internal sealed class CrearClienteHandler(
 
         return cliente.Id;
     }
+
+    internal static Error CelularDeOtro(string dueno)
+        => Error.Conflict("cliente.celular_duplicado", $"Ese celular ya es del cliente '{dueno}'.");
 }
 
 // ---------- Actualizar ----------
@@ -105,6 +112,11 @@ internal sealed class ActualizarClienteHandler(
         var cliente = await repositorio.ObtenerParaActualizarAsync(command.Id, ct);
         if (cliente is null)
             return Error.NotFound("cliente.no_encontrado", "El cliente no existe.");
+
+        // Solo si cambia: dos clientes antiguos con el mismo número se pueden seguir editando
+        var celular = Celular.Exigir(command.Telefono);
+        if (celular != cliente.Telefono && await repositorio.ObtenerNombrePorCelularAsync(celular, ct) is { } dueno)
+            return CrearClienteHandler.CelularDeOtro(dueno);
 
         try
         {

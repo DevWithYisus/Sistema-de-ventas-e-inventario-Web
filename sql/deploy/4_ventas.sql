@@ -615,3 +615,171 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    ALTER TABLE ventas.configuracion ADD domicilio_gratis_sobre numeric(18,4);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    ALTER TABLE ventas.configuracion ADD tienda_whatsapp character varying(10);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    UPDATE ventas.configuracion SET domicilio_gratis_sobre = 80000;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE TABLE ventas.pedidos (
+        id uuid NOT NULL,
+        numero character varying(30) NOT NULL,
+        fecha timestamp with time zone NOT NULL,
+        estado character varying(15) NOT NULL,
+        clave_unica uuid NOT NULL,
+        cliente_nombre character varying(150) NOT NULL,
+        celular character varying(10) NOT NULL,
+        ciudad character varying(60) NOT NULL,
+        direccion character varying(200) NOT NULL,
+        complemento character varying(200),
+        barrio character varying(100) NOT NULL,
+        observacion character varying(500),
+        forma_pago character varying(20) NOT NULL,
+        autorizo_datos_en timestamp with time zone NOT NULL,
+        subtotal numeric(18,4) NOT NULL,
+        domicilio numeric(18,4),
+        venta_id uuid,
+        cobrado_en timestamp with time zone,
+        motivo_cancelacion character varying(250),
+        tenant_id uuid NOT NULL,
+        creado_en timestamp with time zone NOT NULL,
+        creado_por uuid,
+        modificado_en timestamp with time zone,
+        modificado_por uuid,
+        CONSTRAINT "PK_pedidos" PRIMARY KEY (id),
+        CONSTRAINT "FK_pedidos_ventas_venta_id" FOREIGN KEY (venta_id) REFERENCES ventas.ventas (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE TABLE ventas.pedido_detalles (
+        id uuid NOT NULL,
+        pedido_id uuid NOT NULL,
+        variante_id uuid NOT NULL,
+        sku character varying(60) NOT NULL,
+        descripcion character varying(400) NOT NULL,
+        cantidad integer NOT NULL,
+        precio_unitario numeric(18,4) NOT NULL,
+        total numeric(18,4) NOT NULL,
+        tenant_id uuid NOT NULL,
+        CONSTRAINT "PK_pedido_detalles" PRIMARY KEY (id),
+        CONSTRAINT "FK_pedido_detalles_pedidos_pedido_id" FOREIGN KEY (pedido_id) REFERENCES ventas.pedidos (id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE INDEX "IX_pedido_detalles_pedido_id" ON ventas.pedido_detalles (pedido_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE UNIQUE INDEX "IX_pedidos_tenant_id_clave_unica" ON ventas.pedidos (tenant_id, clave_unica);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE INDEX "IX_pedidos_tenant_id_estado_fecha" ON ventas.pedidos (tenant_id, estado, fecha);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE UNIQUE INDEX "IX_pedidos_tenant_id_numero" ON ventas.pedidos (tenant_id, numero);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    CREATE UNIQUE INDEX "IX_pedidos_venta_id" ON ventas.pedidos (venta_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230225009_PedidosDeTienda') THEN
+    INSERT INTO ventas.__ef_migrations_history ("MigrationId", "ProductVersion")
+    VALUES ('20261230225009_PedidosDeTienda', '10.0.14');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    ALTER TABLE ventas.pedidos ADD cliente_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    UPDATE ventas.clientes
+    SET telefono = right(regexp_replace(telefono, '[^0-9]', '', 'g'), 10)
+    WHERE regexp_replace(telefono, '[^0-9]', '', 'g') ~ '^(57)?3[0-9]{9}$';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    CREATE INDEX "IX_pedidos_cliente_id" ON ventas.pedidos (cliente_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    CREATE INDEX "IX_clientes_tenant_id_telefono" ON ventas.clientes (tenant_id, telefono);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    ALTER TABLE ventas.pedidos ADD CONSTRAINT "FK_pedidos_clientes_cliente_id" FOREIGN KEY (cliente_id) REFERENCES ventas.clientes (id) ON DELETE RESTRICT;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM ventas.__ef_migrations_history WHERE "MigrationId" = '20261230230335_ClientePorCelular') THEN
+    INSERT INTO ventas.__ef_migrations_history ("MigrationId", "ProductVersion")
+    VALUES ('20261230230335_ClientePorCelular', '10.0.14');
+    END IF;
+END $EF$;
+COMMIT;
+

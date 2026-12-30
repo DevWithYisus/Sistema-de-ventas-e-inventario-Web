@@ -27,7 +27,7 @@ tests/                         Ventas, Inventario y Catalogo .UnitTests (xUnit, 
 frontend/src/features/         una carpeta por pantalla, con su api.ts
 ```
 
-`Ventas` incluye también clientes, crédito, abonos, puntos, caja, gastos y dashboard.
+`Ventas` incluye también pedidos de la tienda en línea, clientes, crédito, abonos, puntos, caja, gastos y dashboard.
 
 ### Convenciones del backend
 
@@ -57,6 +57,9 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 - Las compras de mercancía no son gastos: entran por inventario.
 - Tienda en línea: un producto solo se publica si se marca `VisibleEnTienda` (apagado al crear; con lotes no se permite).
 - `/api/tienda/{negocio}` es público (sin sesión): solo responden los negocios de `Tienda:Negocios`, nunca devuelve costos ni cantidades, y el negocio lo fija `NegocioDeTiendaFilter`.
+- Pedidos: `Pedido` no es una venta; no mueve stock ni caja hasta cobrarlo. `CobrarPedido` y `Vender` comparten `RegistradorDeVentas`. Respeta el precio que vio el cliente, y anular la venta lo deja otra vez por cobrar. El domicilio entra a la venta como línea `Venta.VarianteDomicilio`, que no existe en el catálogo.
+- Celular del cliente: obligatorio, sin repetir y guardado como 10 dígitos sin +57 (`Celular.Normalizar`); solo el cliente general y los antiguos pueden no tenerlo. Un pedido se vincula a un cliente (`Pedido.ClienteId`) solo cuando lo decide quien atiende: la tienda pública nunca vincula ni revela si un celular está registrado.
+- Domicilio: gratis si el subtotal es MAYOR a `ConfiguracionVentas.DomicilioGratisSobre`; si no, `null` = por confirmar. Solo Bogotá y Soacha (`Pedido.CiudadesDeEntrega`).
 - Fotos: `Producto.Imagen` guarda el nombre del archivo, no la URL; se accede por `IAlmacenImagenes`. En desarrollo van a `App_Data/imagenes` (`Imagenes:Carpeta`); en producción aún no hay almacén y subir fotos responde `imagenes.no_configuradas`. Son públicas.
 
 ### Frontend
@@ -103,7 +106,7 @@ Un módulo nuevo debe agregar su esquema al arreglo de `02_seguridad_tenant.sql`
 
 1. `Permisos.cs` (constante y `Todos`) y, si aplica, `RolesSistema` en `Rol.cs`.
 2. `frontend/src/auth/permisos.ts`.
-3. Script `sql/0N_...sql` para los negocios que ya existen (como 03 a 06). Los nuevos lo reciben solos.
+3. Script `sql/0N_...sql` para los negocios que ya existen (como 03 a 07). Los nuevos lo reciben solos.
 4. Cerrar sesión y volver a entrar: los permisos viajan en el token.
 
 ## Instalar en un computador nuevo
@@ -121,7 +124,7 @@ Requisitos: SDK .NET 10, Node 20+, Docker Desktop y `dotnet tool install -g dotn
    - `ConnectionStrings:Default`: `Host=localhost;Port=5432;Database=sistema_ventas;Username=ventas_app;Password=<clave>`
    - `Jwt:Issuer`: `mininos-api` · `Jwt:Audience`: `mininos-web` · `Jwt:Key`: 32+ caracteres aleatorios
    - `Plataforma:Clave`: 16+ caracteres aleatorios
-4. Aplicar las migraciones y `sql/02_seguridad_tenant.sql` (arriba). Los scripts 03 a 06 solo hacen falta con negocios antiguos.
+4. Aplicar las migraciones y `sql/02_seguridad_tenant.sql` (arriba). Los scripts 03 a 07 solo hacen falta con negocios antiguos.
 5. `npm --prefix frontend ci`
 6. Crear el negocio: `POST /api/plataforma/negocios` con la cabecera `X-Plataforma-Key` (ejemplo en `identidad.http`).
 

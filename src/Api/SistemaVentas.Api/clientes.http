@@ -33,7 +33,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
   "nombreComercial": "Minino's Pet Shop",
   "nit": "900.123.456-7",
   "direccion": "Calle 10 # 20-30",
-  "telefono": "300 123 4567",
+  "telefono": "3001234567",
   "mensajePie": "¡Gracias por consentir a tu mascota!",
   "anchoTirillaMm": 80
 }
@@ -150,7 +150,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 {
   "nombre": "Laura Martínez",
   "documento": "{{$randomInt 10000000 99999999}}",
-  "telefono": "310 555 1234",
+  "telefono": "3105551234",
   "direccion": "Carrera 45 # 12-34",
   "complementoDireccion": "Torre 2, apto 501"
 }

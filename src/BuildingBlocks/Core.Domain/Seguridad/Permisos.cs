@@ -29,6 +29,8 @@ public static class Permisos
     public const string GastosRegistrar = "gastos.registrar";
     public const string GastosAnular = "gastos.anular";
 
+    public const string PedidosGestionar = "pedidos.gestionar";        // pedidos de la tienda en línea
+
     public static IReadOnlyList<string> Todos { get; } =
     [
         CatalogoLeer, CatalogoEscribir,
@@ -40,6 +42,7 @@ public static class Permisos
         AbonosRegistrar, AbonosAnular,
         ConfiguracionAdministrar,
         CajaOperar, CajaHistorial,
-        GastosLeer, GastosRegistrar, GastosAnular
+        GastosLeer, GastosRegistrar, GastosAnular,
+        PedidosGestionar
     ];
 }

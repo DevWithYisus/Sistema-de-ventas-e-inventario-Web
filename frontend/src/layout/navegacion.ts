@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   PackageSearch,
   ReceiptText,
+  ShoppingBag,
   ShoppingCart,
   UsersRound,
   Wallet,
@@ -27,6 +28,7 @@ export interface ItemNavegacion {
 export const navegacion: ItemNavegacion[] = [
   { ruta: "/dashboard", etiqueta: "Dashboard", icono: LayoutDashboard, permiso: Permisos.ReportesVer },
   { ruta: "/punto-de-venta", etiqueta: "Punto de venta", icono: ShoppingCart, permiso: Permisos.VentasVender },
+  { ruta: "/pedidos", etiqueta: "Pedidos", icono: ShoppingBag, permiso: Permisos.PedidosGestionar },
   { ruta: "/caja", etiqueta: "Caja", icono: Wallet, permiso: Permisos.CajaOperar },
   { ruta: "/clientes", etiqueta: "Clientes", icono: Contact, permiso: Permisos.ClientesLeer },
   { ruta: "/gastos", etiqueta: "Gastos", icono: TrendingDown, permiso: Permisos.GastosRegistrar },

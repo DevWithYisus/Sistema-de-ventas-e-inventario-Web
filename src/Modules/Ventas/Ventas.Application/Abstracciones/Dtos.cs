@@ -91,7 +91,8 @@ public sealed record ResumenCarteraDto(decimal TotalPorCobrar, int ClientesConDe
 
 public sealed record ConfiguracionVentasDto(
     bool PuntosActivo, decimal MontoBasePuntos, int PuntosPorMontoBase, decimal ValorPunto,
-    string NombreComercial, string? Nit, string? Direccion, string? Telefono, string? MensajePie, int AnchoTirillaMm);
+    string NombreComercial, string? Nit, string? Direccion, string? Telefono, string? MensajePie, int AnchoTirillaMm,
+    string? TiendaWhatsapp, decimal? DomicilioGratisSobre);
 
 // ---------- Punto de venta ----------
 

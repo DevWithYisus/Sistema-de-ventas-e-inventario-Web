@@ -3,6 +3,7 @@ using Core.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Ventas.Application.Abstracciones;
+using Ventas.Application.Registro;
 using Ventas.Infrastructure.Persistence;
 
 namespace Ventas.Infrastructure;
@@ -27,6 +28,10 @@ public static class VentasModule
         services.AddScoped<ICajaConsultas, CajaConsultas>();
         services.AddScoped<IGastosRepositorio, GastosRepositorio>();
         services.AddScoped<IGastosConsultas, GastosConsultas>();
+
+        services.AddScoped<IPedidosRepositorio, PedidosRepositorio>();
+        services.AddScoped<IPedidosConsultas, PedidosConsultas>();
+        services.AddScoped<RegistradorDeVentas>();
 
         services.AddApplicationHandlers(typeof(IVentasRepositorio).Assembly);
 

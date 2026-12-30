@@ -22,6 +22,7 @@ export const Permisos = {
   GastosLeer: "gastos.leer",
   GastosRegistrar: "gastos.registrar",
   GastosAnular: "gastos.anular",
+  PedidosGestionar: "pedidos.gestionar",
 } as const;
 
 export type Permiso = (typeof Permisos)[keyof typeof Permisos];

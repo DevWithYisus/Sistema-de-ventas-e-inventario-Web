@@ -11,10 +11,11 @@ interface Props {
   alImprimir: () => void;
   imprimiendo: boolean;
   errorImpresion: string | null;
+  textoCerrar?: string;
 }
 
 /** Confirmación de la venta: el cambio en grande, puntos y avisos de stock. Enter imprime la tirilla. */
-export function ModalVentaExitosa({ venta, alCerrar, alImprimir, imprimiendo, errorImpresion }: Props) {
+export function ModalVentaExitosa({ venta, alCerrar, alImprimir, imprimiendo, errorImpresion, textoCerrar }: Props) {
   return (
     <Modal
       abierto={venta !== null}
@@ -23,8 +24,8 @@ export function ModalVentaExitosa({ venta, alCerrar, alImprimir, imprimiendo, er
       descripcion={venta ? `${venta.numero} · ${formatearPesos(venta.total)}` : undefined}
       pie={
         <>
-          <Boton variante="secundario" onClick={alCerrar} icono={<Plus className="size-4" aria-hidden />}>
-            Nueva venta (Esc)
+          <Boton variante="secundario" onClick={alCerrar} icono={textoCerrar ? undefined : <Plus className="size-4" aria-hidden />}>
+            {textoCerrar ?? "Nueva venta (Esc)"}
           </Boton>
           <Boton onClick={alImprimir} cargando={imprimiendo} icono={<Printer className="size-4" aria-hidden />} data-autofoco>
             Imprimir tirilla (Enter)

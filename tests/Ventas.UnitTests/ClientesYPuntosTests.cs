@@ -12,7 +12,7 @@ public class ClientesYPuntosTests
 
     private static Cliente Laura(decimal cupo = 200_000)
     {
-        var cliente = Cliente.Crear("Laura Martínez", "123", "310", null, null, null, null);
+        var cliente = Cliente.Crear("Laura Martínez", "123", "310 555 1234", null, null, null, null);
         cliente.AsignarCupo(cupo);
         return cliente;
     }

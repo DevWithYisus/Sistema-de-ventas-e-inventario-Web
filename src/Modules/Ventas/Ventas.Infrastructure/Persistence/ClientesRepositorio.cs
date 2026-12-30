@@ -33,6 +33,9 @@ internal sealed class ClientesRepositorio(VentasDbContext db) : IClientesReposit
     public Task<bool> DocumentoExisteAsync(string documento, Guid? excluirClienteId, CancellationToken ct)
         => db.Clientes.AnyAsync(c => c.Documento == documento && (excluirClienteId == null || c.Id != excluirClienteId), ct);
 
+    public Task<string?> ObtenerNombrePorCelularAsync(string celular, CancellationToken ct)
+        => db.Clientes.Where(c => c.Telefono == celular).Select(c => c.Nombre).FirstOrDefaultAsync(ct);
+
     public async Task<Abono?> ObtenerAbonoParaAnularAsync(Guid abonoId, CancellationToken ct)
     {
         var tenantId = db.CurrentTenantId;

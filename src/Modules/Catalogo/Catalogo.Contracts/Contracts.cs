@@ -92,6 +92,10 @@ public interface ICatalogoApi
     /// <summary>null si no existe o no está publicado.</summary>
     Task<ProductoDeTienda?> ObtenerProductoDeTiendaAsync(Guid productoId, CancellationToken cancellationToken);
 
+    /// <summary>Productos publicados a los que pertenecen esas variantes. Las que no estén publicadas no aparecen.</summary>
+    Task<IReadOnlyList<ProductoDeTienda>> ObtenerProductosDeTiendaAsync(
+        IReadOnlyCollection<Guid> varianteIds, CancellationToken cancellationToken);
+
     /// <summary>Categorías que tienen al menos un producto publicado.</summary>
     Task<IReadOnlyList<CategoriaDeTienda>> ListarCategoriasDeTiendaAsync(CancellationToken cancellationToken);
 }

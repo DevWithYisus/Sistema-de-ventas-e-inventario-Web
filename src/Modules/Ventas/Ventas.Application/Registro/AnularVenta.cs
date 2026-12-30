@@ -26,9 +26,11 @@ public sealed class AnularVentaValidator : AbstractValidator<AnularVentaCommand>
 /// Anula una venta: devuelve su mercancía al almacén, le quita al cliente la deuda de esa venta,
 /// los puntos que ganó y le devuelve los que redimió. La venta y el cliente se bloquean mientras se procesa,
 /// así dos anulaciones simultáneas no devuelven nada dos veces.
+/// Si la venta salió de un pedido de la tienda, el pedido queda otra vez por cobrar.
 /// </summary>
 internal sealed class AnularVentaHandler(
     IVentasRepositorio repositorio,
+    IPedidosRepositorio pedidos,
     IClientesRepositorio clientes,
     ICajaRepositorio cajas,
     IVentasUnitOfWork unitOfWork,
@@ -95,6 +97,8 @@ internal sealed class AnularVentaHandler(
                 return Error.Conflict(ex.Code, ex.Message);
             }
         }
+
+        (await pedidos.ObtenerPorVentaAsync(venta.Id, ct))?.RevertirCobro();
 
         Guid? movimientoId = null;
         var lineas = LineasDeInventario.De(venta);

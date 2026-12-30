@@ -31,7 +31,8 @@ internal static class ConfiguracionVigente
 
     public static ConfiguracionVentasDto ADto(this ConfiguracionVentas c) => new(
         c.PuntosActivo, c.MontoBasePuntos, c.PuntosPorMontoBase, c.ValorPunto,
-        c.NombreComercial, c.Nit, c.Direccion, c.Telefono, c.MensajePie, c.AnchoTirillaMm);
+        c.NombreComercial, c.Nit, c.Direccion, c.Telefono, c.MensajePie, c.AnchoTirillaMm,
+        c.TiendaWhatsapp, c.DomicilioGratisSobre);
 }
 
 // ---------- Inicializar (negocio nuevo o existente) ----------

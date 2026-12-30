@@ -107,6 +107,10 @@ builder.Services.AddRateLimiter(opciones =>
     opciones.AddPolicy("tienda", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+
+    opciones.AddPolicy("pedidos", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(10) }));
 });
 
 // ---------- CORS: qué sitios web (el frontend) pueden llamar a la API desde el navegador ----------
@@ -188,6 +192,7 @@ app.MapAlertasStockEndpoints();
 app.MapCatalogoVariantesEndpoints();
 app.MapVentasEndpoints();
 app.MapTiendaEndpoints();
+app.MapPedidosEndpoints();
 app.MapDashboardEndpoints();
 app.MapClientesEndpoints();
 app.MapCajaYGastosEndpoints();

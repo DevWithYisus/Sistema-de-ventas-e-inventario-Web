@@ -96,5 +96,5 @@ public static class Disponibilidad
             variantes.Min(v => v.Precio), variantes.Any(v => v.Disponible), variantes);
     }
 
-    private static bool DependeDelStock(ProductoDeTienda p) => p.ManejaInventario && !p.PermiteStockNegativo;
+    internal static bool DependeDelStock(ProductoDeTienda p) => p.ManejaInventario && !p.PermiteStockNegativo;
 }

@@ -155,7 +155,7 @@ internal sealed class VentasConsultas(VentasDbContext db) : IVentasConsultas
         => await (
                 from d in db.VentaDetalles.AsNoTracking()
                 join v in Completadas(desde, hasta) on d.VentaId equals v.Id
-                where !d.EsObsequio
+                where !d.EsObsequio && d.VarianteId != Venta.VarianteDomicilio
                 select d)
             .GroupBy(d => d.VarianteId)
             .Select(g => new

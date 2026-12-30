@@ -35,6 +35,14 @@ public sealed class ConfiguracionVentas : AuditedEntity
     public string? MensajePie { get; private set; }
     public int AnchoTirillaMm { get; private set; } = AnchoTirillaEstandar;
 
+    // ---------- Tienda en línea ----------
+
+    /// <summary>Celular (10 dígitos) que recibe los WhatsApp de la tienda.</summary>
+    public string? TiendaWhatsapp { get; private set; }
+
+    /// <summary>Un pedido MAYOR a este valor no paga domicilio. null = nunca es gratis.</summary>
+    public decimal? DomicilioGratisSobre { get; private set; }
+
     /// <summary>
     /// Valores iniciales: cada $1.000 pagados da 1 punto y cada punto vale $10 (devuelve el 1 % en puntos).
     /// El administrador los ajusta desde la configuración.
@@ -47,8 +55,15 @@ public sealed class ConfiguracionVentas : AuditedEntity
         ValorPunto = 10m,
         NombreComercial = Guard.NoVacio(nombreComercial, nameof(nombreComercial), 150),
         MensajePie = "¡Gracias por consentir a tu mascota!",
-        AnchoTirillaMm = AnchoTirillaEstandar
+        AnchoTirillaMm = AnchoTirillaEstandar,
+        DomicilioGratisSobre = 80_000m
     };
+
+    public void ConfigurarTienda(string? whatsapp, decimal? domicilioGratisSobre)
+    {
+        TiendaWhatsapp = string.IsNullOrWhiteSpace(whatsapp) ? null : Celular.Exigir(whatsapp);
+        DomicilioGratisSobre = domicilioGratisSobre is { } valor ? Guard.NoNegativo(valor, "domicilio gratis") : null;
+    }
 
     public void ConfigurarPuntos(bool activo, decimal montoBase, int puntosPorMontoBase, decimal valorPunto)
     {

@@ -97,6 +97,7 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         b.Property(x => x.SaldoDeuda).HasPrecision(18, 4);
 
         b.HasIndex(x => new { x.TenantId, x.Nombre });
+        b.HasIndex(x => new { x.TenantId, x.Telefono });
         b.HasIndex(x => new { x.TenantId, x.Documento }).IsUnique()
             .HasFilter("eliminado_en IS NULL AND documento IS NOT NULL");
         // Un solo cliente general por negocio
@@ -158,6 +159,8 @@ internal sealed class ConfiguracionVentasConfiguration : IEntityTypeConfiguratio
         b.Property(x => x.Direccion).HasMaxLength(200);
         b.Property(x => x.Telefono).HasMaxLength(30);
         b.Property(x => x.MensajePie).HasMaxLength(250);
+        b.Property(x => x.TiendaWhatsapp).HasMaxLength(10);
+        b.Property(x => x.DomicilioGratisSobre).HasPrecision(18, 4);
 
         // Una sola configuración por negocio
         b.HasIndex(x => x.TenantId).IsUnique();
@@ -171,6 +174,53 @@ internal sealed class ConsecutivoConfiguration : IEntityTypeConfiguration<Consec
         b.ToTable("consecutivos");
         b.Property(x => x.Clave).HasMaxLength(50).IsRequired();
         b.HasIndex(x => new { x.TenantId, x.Clave }).IsUnique();
+    }
+}
+
+internal sealed class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
+{
+    public void Configure(EntityTypeBuilder<Pedido> b)
+    {
+        b.ToTable("pedidos");
+
+        b.Property(x => x.Numero).HasMaxLength(30).IsRequired();
+        b.Property(x => x.Estado).HasConversion<string>().HasMaxLength(15).IsRequired();
+        b.Property(x => x.ClienteNombre).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Celular).HasMaxLength(10).IsRequired();
+        b.Property(x => x.Ciudad).HasMaxLength(60).IsRequired();
+        b.Property(x => x.Direccion).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Complemento).HasMaxLength(200);
+        b.Property(x => x.Barrio).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Observacion).HasMaxLength(500);
+        b.Property(x => x.FormaPago).HasConversion<string>().HasMaxLength(20).IsRequired();
+        b.Property(x => x.MotivoCancelacion).HasMaxLength(250);
+        b.Property(x => x.Subtotal).HasPrecision(18, 4);
+        b.Property(x => x.Domicilio).HasPrecision(18, 4);
+
+        // En cascada para poder quitar una línea del pedido
+        b.HasMany(x => x.Detalles).WithOne().HasForeignKey(d => d.PedidoId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Detalles).UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.HasOne<Venta>().WithMany().HasForeignKey(x => x.VentaId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
+
+        b.HasIndex(x => new { x.TenantId, x.Numero }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.ClaveUnica }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.Estado, x.Fecha });
+        b.HasIndex(x => x.VentaId).IsUnique();
+    }
+}
+
+internal sealed class PedidoDetalleConfiguration : IEntityTypeConfiguration<PedidoDetalle>
+{
+    public void Configure(EntityTypeBuilder<PedidoDetalle> b)
+    {
+        b.ToTable("pedido_detalles");
+
+        b.Property(x => x.Sku).HasMaxLength(60).IsRequired();
+        b.Property(x => x.Descripcion).HasMaxLength(400).IsRequired();
+        b.Property(x => x.PrecioUnitario).HasPrecision(18, 4);
+        b.Property(x => x.Total).HasPrecision(18, 4);
+        b.HasIndex(x => x.PedidoId);
     }
 }
 

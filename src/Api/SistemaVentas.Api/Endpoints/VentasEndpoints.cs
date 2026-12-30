@@ -7,6 +7,7 @@ using Ventas.Application.Configuracion;
 using Ventas.Application.Consultas;
 using Ventas.Application.PuntoDeVenta;
 using Ventas.Application.Registro;
+using Ventas.Application.Tienda;
 using Ventas.Domain;
 
 namespace SistemaVentas.Api.Endpoints;
@@ -70,6 +71,13 @@ public static class VentasEndpoints
         grupo.MapPut("/configuracion", async (
                 ActualizarConfiguracionVentasCommand comando,
                 ICommandHandler<ActualizarConfiguracionVentasCommand, ConfiguracionVentasDto> handler,
+                CancellationToken ct) =>
+                (await handler.HandleAsync(comando, ct)).ToHttp())
+            .RequireAuthorization(Permisos.ConfiguracionAdministrar);
+
+        grupo.MapPut("/configuracion/tienda", async (
+                ConfigurarTiendaCommand comando,
+                ICommandHandler<ConfigurarTiendaCommand, ConfiguracionVentasDto> handler,
                 CancellationToken ct) =>
                 (await handler.HandleAsync(comando, ct)).ToHttp())
             .RequireAuthorization(Permisos.ConfiguracionAdministrar);

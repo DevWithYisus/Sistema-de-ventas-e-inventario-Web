@@ -11,3 +11,19 @@ GET {{host}}/api/tienda/{{negocio}}/categorias
 
 ### Negocio que no está habilitado -> 404 (tienda.no_encontrada)
 GET {{host}}/api/tienda/otro-negocio/productos
+
+### Información de la tienda (WhatsApp, domicilio gratis, ciudades)
+GET {{host}}/api/tienda/{{negocio}}
+
+### Hacer un pedido (cambia varianteId y subtotalEsperado por los de un producto publicado)
+POST {{host}}/api/tienda/{{negocio}}/pedidos
+Content-Type: application/json
+
+{
+  "claveUnica": "{{$guid}}",
+  "nombre": "Ana Prueba", "celular": "300 123 4567",
+  "ciudad": "Bogotá", "direccion": "Calle 1 # 2-3", "barrio": "Centro",
+  "formaPago": "Efectivo", "autorizaDatos": true,
+  "subtotalEsperado": 15000,
+  "lineas": [ { "varianteId": "00000000-0000-0000-0000-000000000000", "cantidad": 1 } ]
+}

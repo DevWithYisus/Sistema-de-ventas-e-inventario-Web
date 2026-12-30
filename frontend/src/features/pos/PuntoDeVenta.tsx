@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Gift, Lock, Minus, PawPrint, Plus, ScanBarcode, Star, Tag, Trash2, UserRound, Users, Wallet } from "lucide-react";
 import { mensajeDeError } from "../../api/cliente";
-import type { AlmacenDto, ClienteResumen, PagoVentaRequest, VentaRegistrada } from "../../api/tipos";
+import type { ClienteResumen, PagoVentaRequest, VentaRegistrada } from "../../api/tipos";
 import { useAuth } from "../../auth/AuthContext";
 import { Permisos } from "../../auth/permisos";
 import { Alerta } from "../../ui/Alerta";
@@ -11,6 +11,7 @@ import { Modal } from "../../ui/Modal";
 import { Tarjeta } from "../../ui/Tarjeta";
 import { formatearNumero, formatearPesos, textoDescuento } from "../../utils/formato";
 import { useEstadoCaja } from "../caja/api";
+import { useAlmacenElegido } from "./almacenElegido";
 import { useAlmacenes, useConfiguracionVentas, useVender } from "./api";
 import { BuscadorProductos } from "./BuscadorProductos";
 import {
@@ -324,33 +325,6 @@ export function PuntoDeVenta() {
       {impresion.areaImpresion}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------------------------
-
-/** Almacén de donde sale la mercancía: el principal, o el último elegido en este equipo. */
-function useAlmacenElegido(almacenes: AlmacenDto[] | undefined): [string | null, (id: string) => void] {
-  const [elegido, setElegido] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem("mininos.almacen");
-    } catch {
-      return null;
-    }
-  });
-
-  const activos = almacenes?.filter((a) => a.activo) ?? [];
-  const valido = activos.find((a) => a.id === elegido) ?? activos.find((a) => a.esPrincipal) ?? activos[0];
-
-  function elegir(id: string) {
-    setElegido(id);
-    try {
-      localStorage.setItem("mininos.almacen", id);
-    } catch {
-      // sin almacenamiento: se recuerda solo mientras la página esté abierta
-    }
-  }
-
-  return [valido?.id ?? null, elegir];
 }
 
 function EstadoCaja({ cargando, abierta, numero }: { cargando: boolean; abierta: boolean; numero?: string }) {
