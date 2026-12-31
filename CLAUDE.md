@@ -1,6 +1,6 @@
 # Minino's Pet Shop: sistema de ventas e inventario
 
-API .NET 10 (Minimal APIs + EF Core) · PostgreSQL 16 en Docker · React 19 + Vite + TypeScript + Tailwind 4 en `frontend/`.
+API .NET 10 (Minimal APIs + EF Core) · PostgreSQL 16 en Docker · React 19 + Vite + TypeScript + Tailwind 4 en `frontend/` (sistema interno) y `tienda/` (tienda en línea, pública).
 Código, comentarios, mensajes y commits en **español**.
 
 ## Reglas de trabajo
@@ -25,6 +25,7 @@ src/Modules/<Módulo>/          Identidad, Catalogo, Inventario, Ventas
 sql/                           seguridad y permisos (se ejecutan después de las migraciones)
 tests/                         Ventas, Inventario y Catalogo .UnitTests (xUnit, sin base de datos)
 frontend/src/features/         una carpeta por pantalla, con su api.ts
+tienda/src/                    página para los clientes: paginas/, carrito/, api/, ui/
 ```
 
 `Ventas` incluye también pedidos de la tienda en línea, clientes, crédito, abonos, puntos, caja, gastos y dashboard.
@@ -68,6 +69,13 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 - Vite reenvía `/api` y `/health` a `http://localhost:5248`, así que no hace falta CORS en desarrollo.
 - Los permisos se repiten en `src/auth/permisos.ts` y el menú en `src/layout/navegacion.ts`. Solo ocultan pantallas; la seguridad real es de la API.
 
+### Tienda en línea (`tienda/`)
+
+- Proyecto aparte del frontend: no comparten código y solo usa `/api/tienda/{negocio}`. No lleva sesión ni nada privado.
+- El carrito (`carrito/almacen.ts`) guarda ids y el precio visto en `localStorage`; los precios y la disponibilidad se consultan siempre a la API (`useCarrito`).
+- `claveDelIntento` repite la `ClaveUnica` mientras el pedido no cambie: reintentar tras una caída de red no lo duplica.
+- Horario y responsable de datos personales (Ley 1581) en `negocio.ts`; WhatsApp y domicilio gratis vienen de Configuración → Tienda en línea.
+
 ## Comandos (PowerShell, desde la raíz)
 
 ```powershell
@@ -75,11 +83,13 @@ El negocio sale del token JWT (`tenant_id`). Se protege dos veces: filtro global
 docker compose up -d
 dotnet run --project src/Api/SistemaVentas.Api      # http://localhost:5248 (documentación en /scalar)
 npm --prefix frontend run dev                       # http://localhost:5173
+npm --prefix tienda run dev                         # http://localhost:5174
 
 # Comprobar cambios
 dotnet build SistemaVentas.slnx
 dotnet test SistemaVentas.slnx
 npm --prefix frontend run build                     # tipos + compilación
+npm --prefix tienda run build
 ```
 
 Si la API está corriendo, `dotnet build` falla en Windows porque los DLL están en uso: detenerla antes.
@@ -125,7 +135,7 @@ Requisitos: SDK .NET 10, Node 20+, Docker Desktop y `dotnet tool install -g dotn
    - `Jwt:Issuer`: `mininos-api` · `Jwt:Audience`: `mininos-web` · `Jwt:Key`: 32+ caracteres aleatorios
    - `Plataforma:Clave`: 16+ caracteres aleatorios
 4. Aplicar las migraciones y `sql/02_seguridad_tenant.sql` (arriba). Los scripts 03 a 07 solo hacen falta con negocios antiguos.
-5. `npm --prefix frontend ci`
+5. `npm --prefix frontend ci` y `npm --prefix tienda ci`
 6. Crear el negocio: `POST /api/plataforma/negocios` con la cabecera `X-Plataforma-Key` (ejemplo en `identidad.http`).
 
 `.env` solo lo usa la API en contenedor (`docker compose --profile api up --build`); su `VENTAS_APP_PASSWORD` debe ser la clave real de `ventas_app`.
